@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GTA: Mathematics City — 3D Open World Adventure</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    input, textarea { user-select: text; -webkit-user-select: text; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Inter', sans-serif; background: #090d16; color: #f8fafc; }
+    #game-container { position: fixed; inset: 0; z-index: 1; }
+    canvas { display: block; }
+    .glass { background: rgba(15, 23, 42, 0.82); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.2); }
+    .glass-dark { background: rgba(9, 13, 22, 0.92); backdrop-filter: blur(16px); border: 1px solid rgba(148, 163, 184, 0.22); }
+    .math-formula { font-family: 'JetBrains Mono', monospace; background: rgba(30, 41, 59, 0.9); border-left: 4px solid #38bdf8; padding: 10px 14px; border-radius: 8px; color: #e0f2fe; font-size: 0.95rem; overflow-x: auto; }
+    .btn-gta { transition: all 0.16s ease; }
+    .btn-gta:hover { transform: translateY(-1px); filter: brightness(1.1); }
+    .btn-gta:active { transform: translateY(1px); }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.45); border-radius: 99px; }
+    @keyframes popIn { 0% { opacity: 0; transform: scale(0.92) translateY(8px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+    .animate-pop { animation: popIn 0.22s ease-out forwards; }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- MAIN MENU -->
+  <div id="main-menu" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-slate-950/95 via-slate-900/90 to-sky-950/90">
+    <div class="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+      <div class="lg:col-span-7 space-y-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/30 text-sky-300 text-xs font-semibold tracking-wider uppercase">
+          <span>3D Open-World Educational Game</span> • <span>Matematika Kelas XII</span>
+        </div>
+        <h1 class="text-4xl sm:text-6xl font-black tracking-tight leading-none">
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400">GTA:</span>
+          <span class="text-white block mt-1">MATHEMATICS CITY</span>
+        </h1>
+        <p class="text-slate-300 text-sm sm:text-base max-w-xl leading-relaxed">
+          <em>Explore the City, Complete the Mission, Master Mathematics.</em><br>
+          Jelajahi kota 3D modern dengan karakter manusia natural, kendarai mobil, temui Professor Max, dan pulihkan sistem kota melalui misi <strong>Faktorial</strong>, <strong>Aturan Pengisian Tempat</strong>, <strong>Permutasi</strong>, dan <strong>Kombinasi</strong>.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 max-w-xl">
+          <button id="btn-play-new" class="btn-gta px-5 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-amber-500/25 flex items-center justify-between">
+            <span>PLAY GAME</span><span>▶</span>
+          </button>
+          <button id="btn-continue" class="btn-gta px-5 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm flex items-center justify-between disabled:opacity-40 disabled:cursor-not-allowed">
+            <span>CONTINUE</span><span>↻</span>
+          </button>
+          <button id="btn-menu-handbook" class="btn-gta px-5 py-3.5 rounded-xl glass text-sky-300 font-semibold text-sm flex items-center justify-between">
+            <span>MATHEMATICS HANDBOOK</span><span>📘</span>
+          </button>
+          <button id="btn-menu-missions" class="btn-gta px-5 py-3.5 rounded-xl glass text-emerald-300 font-semibold text-sm flex items-center justify-between">
+            <span>MISSION LIST</span><span>🎯</span>
+          </button>
+          <button id="btn-menu-settings" class="btn-gta px-5 py-3.5 rounded-xl glass text-slate-200 font-semibold text-sm flex items-center justify-between">
+            <span>SETTINGS</span><span>⚙</span>
+          </button>
+          <button id="btn-menu-exit" class="btn-gta px-5 py-3.5 rounded-xl glass text-rose-300 font-semibold text-sm flex items-center justify-between">
+            <span>RESET / EXIT</span><span>✕</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Character Customizer Card -->
+      <div class="lg:col-span-5 glass-dark rounded-2xl p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-white">Kustomisasi Karakter 3D</h2>
+          <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium">Anatomi Natural</span>
+        </div>
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="text-xs text-slate-400 font-semibold uppercase">Gender / Proporsi</label>
+            <div class="grid grid-cols-2 gap-2 mt-1">
+              <button data-gender="male" class="cust-gender px-3 py-2 rounded-lg bg-sky-600 text-white font-semibold">Laki-laki</button>
+              <button data-gender="female" class="cust-gender px-3 py-2 rounded-lg bg-slate-800 text-slate-300 font-semibold">Perempuan</button>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 font-semibold uppercase">Gaya Rambut</label>
+            <div class="grid grid-cols-3 gap-2 mt-1">
+              <button data-hair="short" class="cust-hair px-2 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">Short</button>
+              <button data-hair="swept" class="cust-hair px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">Swept</button>
+              <button data-hair="long" class="cust-hair px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">Long/Ponytail</button>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 font-semibold uppercase">Pakaian</label>
+            <div class="grid grid-cols-3 gap-2 mt-1">
+              <button data-outfit="hoodie" class="cust-outfit px-2 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">Hoodie</button>
+              <button data-outfit="jacket" class="cust-outfit px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">Jacket</button>
+              <button data-outfit="blazer" class="cust-outfit px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">Blazer</button>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 font-semibold uppercase">Warna Pakaian</label>
+            <div class="flex gap-2 mt-1.5">
+              <button data-color="#2563eb" class="cust-color w-8 h-8 rounded-full bg-blue-600 ring-2 ring-white"></button>
+              <button data-color="#dc2626" class="cust-color w-8 h-8 rounded-full bg-red-600"></button>
+              <button data-color="#059669" class="cust-color w-8 h-8 rounded-full bg-emerald-600"></button>
+              <button data-color="#d97706" class="cust-color w-8 h-8 rounded-full bg-amber-600"></button>
+              <button data-color="#7c3aed" class="cust-color w-8 h-8 rounded-full bg-violet-600"></button>
+              <button data-color="#1e293b" class="cust-color w-8 h-8 rounded-full bg-slate-800 border border-slate-500"></button>
+            </div>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/60 text-xs text-slate-300 space-y-1">
+          <div class="font-bold text-amber-400">Kontrol Bermain:</div>
+          <div>• <b>WASD / Panah</b>: Jalan / Mengemudi &nbsp;• <b>Shift</b>: Lari</div>
+          <div>• <b>Space</b>: Lompat / Rem &nbsp;• <b>Mouse Drag / Klik</b>: Putar Kamera</div>
+          <div>• <b>E</b>: Interaksi NPC / Masuk Mobil &nbsp;• <b>H</b>: Buku Materi &nbsp;• <b>M</b>: Peta Kota</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden fixed inset-0 z-20 pointer-events-none">
+    <!-- Top Left: Minimap + Area -->
+    <div class="absolute top-3 left-3 flex flex-col gap-2 pointer-events-auto">
+      <div class="glass rounded-2xl p-2 shadow-xl">
+        <canvas id="minimap-canvas" width="164" height="164" class="rounded-xl bg-slate-950 border border-slate-700/70"></canvas>
+        <div class="flex items-center justify-between mt-1.5 px-1 text-[11px]">
+          <span id="hud-area-name" class="font-bold text-sky-300 truncate max-w-[115px]">City Center</span>
+          <button id="btn-open-map" class="text-amber-400 hover:underline font-semibold">[M] Peta</button>
+        </div>
+      </div>
+      <div id="hud-weather-pill" class="glass rounded-xl px-3 py-1.5 text-xs flex items-center justify-between gap-3">
+        <span id="hud-time">☀️ 10:00</span>
+        <span id="hud-weather" class="text-sky-300 font-medium">Cerah</span>
+      </div>
+    </div>
+
+    <!-- Top Right: Stats + Active Mission -->
+    <div class="absolute top-3 right-3 flex flex-col items-end gap-2 max-w-xs sm:max-w-sm pointer-events-auto">
+      <div class="glass rounded-2xl px-4 py-2.5 flex items-center gap-4 shadow-xl">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Stamina</div>
+          <div class="w-24 h-2 bg-slate-800 rounded-full overflow-hidden mt-0.5">
+            <div id="hud-stamina-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-400 w-full transition-all"></div>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Uang</div>
+          <div id="hud-money" class="text-sm font-extrabold text-emerald-400">$250</div>
+        </div>
+        <div class="text-right">
+          <div id="hud-level" class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">LV 1</div>
+          <div id="hud-xp" class="text-sm font-extrabold text-sky-300">0 XP</div>
+        </div>
+      </div>
+
+      <!-- Active Mission Box -->
+      <div class="glass rounded-2xl p-3 w-full shadow-xl border-l-4 border-amber-400">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Misi Aktif</span>
+          <span id="hud-progress-pct" class="text-[10px] font-bold text-sky-300">0% Selesai</span>
+        </div>
+        <div id="hud-mission-title" class="text-sm font-bold text-white mt-0.5">Temui Professor Max</div>
+        <div id="hud-mission-obj" class="text-xs text-slate-300 mt-0.5 leading-snug">Bicara dengan Professor Max di City Center [E].</div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="flex flex-wrap justify-end gap-1.5">
+        <button id="btn-hud-handbook" class="btn-gta glass px-3 py-1.5 rounded-xl text-xs font-semibold text-sky-300">📘 Materi [H]</button>
+        <button id="btn-hud-missions" class="btn-gta glass px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-300">🎯 Misi</button>
+        <button id="btn-hud-ach" class="btn-gta glass px-3 py-1.5 rounded-xl text-xs font-semibold text-purple-300">🏆 Pencapaian</button>
+        <button id="btn-hud-mute" class="btn-gta glass px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-200">🔊</button>
+        <button id="btn-hud-pause" class="btn-gta glass px-3 py-1.5 rounded-xl text-xs font-semibold text-white">⏸ Menu</button>
+      </div>
+    </div>
+
+    <!-- Vehicle Speedometer -->
+    <div id="hud-vehicle" class="hidden absolute bottom-20 right-4 glass rounded-2xl px-4 py-2.5 text-right">
+      <div class="text-[10px] uppercase text-amber-400 font-bold">Mengemudi</div>
+      <div id="hud-speed" class="text-2xl font-black text-white">0 <span class="text-xs font-normal text-slate-400">km/h</span></div>
+      <div class="text-[11px] text-slate-300">Tekan <b>[E]</b> untuk keluar</div>
+    </div>
+
+    <!-- Interaction Prompt -->
+    <div id="hud-interact" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 glass-dark px-5 py-2.5 rounded-full border border-amber-400/50 text-sm font-bold text-amber-300 shadow-lg animate-pop">
+      Tekan <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 mx-1">E</span> <span id="hud-interact-text">Berbicara</span>
+    </div>
+
+    <!-- Mobile / Touch Controls -->
+    <div id="touch-controls" class="hidden fixed inset-x-0 bottom-4 px-4 flex items-end justify-between pointer-events-none">
+      <div id="touch-joystick-base" class="w-28 h-28 rounded-full glass border border-slate-500/50 relative pointer-events-auto touch-none">
+        <div id="touch-joystick-knob" class="w-12 h-12 rounded-full bg-sky-400/80 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
+      </div>
+      <div class="flex gap-2.5 pointer-events-auto">
+        <button id="touch-sprint" class="w-14 h-14 rounded-full glass font-bold text-xs text-sky-300 active:scale-95">LARI</button>
+        <button id="touch-jump" class="w-14 h-14 rounded-full glass font-bold text-xs text-emerald-300 active:scale-95">LOMPAT</button>
+        <button id="touch-interact" class="w-16 h-16 rounded-full bg-amber-500 text-slate-950 font-black text-sm shadow-lg active:scale-95">E</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- DIALOGUE MODAL -->
+  <div id="dialogue-modal" class="hidden fixed inset-x-0 bottom-4 z-40 px-4 flex justify-center">
+    <div class="glass-dark max-w-2xl w-full rounded-2xl p-5 border border-sky-400/30 shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2.5">
+          <span id="dlg-avatar" class="w-9 h-9 rounded-full bg-sky-500/20 border border-sky-400 flex items-center justify-center text-lg">👨‍🔬</span>
+          <div>
+            <div id="dlg-speaker" class="font-extrabold text-amber-400 text-sm">Professor Max</div>
+            <div id="dlg-role" class="text-[11px] text-slate-400">Ilmuwan Matematika Kota</div>
+          </div>
+        </div>
+        <button id="dlg-close" class="text-slate-400 hover:text-white text-sm px-2 py-1">✕</button>
+      </div>
+      <p id="dlg-text" class="text-slate-100 text-sm leading-relaxed mb-4"></p>
+      <div id="dlg-actions" class="flex flex-wrap justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- GENERIC OVERLAY MODAL -->
+  <div id="overlay-modal" class="hidden fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="glass-dark w-full max-w-4xl max-h-[90vh] rounded-2xl border border-slate-700 shadow-2xl flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/70">
+        <h3 id="modal-title" class="text-lg font-extrabold text-white">Modal</h3>
+        <button id="modal-close" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto flex-1 space-y-4 text-sm text-slate-200"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO SYNTHESIZER (Web Audio API - Zero External Files)
+    // =========================================================================
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+      let musicEnabled = true;
+      let sfxEnabled = true;
+      let musicInterval = null;
+      let stepTimer = 0;
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      }
+
+      function playTone(freq, duration = 0.12, type = 'sine', vol = 0.08) {
+        if (muted || !sfxEnabled || !ctx) return;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, ctx.currentTime);
+        g.gain.setValueAtTime(vol, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start();
+        o.stop(ctx.currentTime + duration);
+      }
+
+      function startCityMusic() {
+        ensureCtx();
+        if (musicInterval) clearInterval(musicInterval);
+        const chords = [
+          [261.63, 329.63, 392.00],
+          [220.00, 261.63, 329.63],
+          [174.61, 220.00, 261.63],
+          [196.00, 246.94, 293.66]
+        ];
+        let idx = 0;
+        musicInterval = setInterval(() => {
+          if (muted || !musicEnabled || !ctx) return;
+          const chord = chords[idx % chords.length];
+          chord.forEach((f, i) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.value = f;
+            g.gain.setValueAtTime(0.015, ctx.currentTime + i * 0.04);
+            g.gain.exponentialRampToValueAtTime(0.0005, ctx.currentTime + 1.8);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(ctx.currentTime + i * 0.04);
+            o.stop(ctx.currentTime + 1.85);
+          });
+          idx++;
+        }, 2400);
+      }
+
+      return {
+        init: () => { ensureCtx(); startCityMusic(); },
+        footstep: (dt, sprinting) => {
+          stepTimer -= dt;
+          if (stepTimer <= 0) {
+            playTone(sprinting ? 140 : 105, 0.05, 'triangle', 0.04);
+            stepTimer = sprinting ? 0.24 : 0.38;
+          }
+        },
+        engine: (speedRatio) => {
+          if (Math.random() < 0.25) playTone(55 + speedRatio * 95, 0.09, 'sawtooth', 0.025);
+        },
+        jump: () => playTone(320, 0.14, 'sine', 0.07),
+        click: () => playTone(520, 0.06, 'sine', 0.06),
+        success: () => {
+          playTone(523.25, 0.14, 'triangle', 0.1);
+          setTimeout(() => playTone(659.25, 0.14, 'triangle', 0.1), 110);
+          setTimeout(() => playTone(783.99, 0.26, 'triangle', 0.11), 220);
+        },
+        error: () => {
+          playTone(210, 0.18, 'sawtooth', 0.08);
+          setTimeout(() => playTone(165, 0.22, 'sawtooth', 0.08), 140);
+        },
+        setMuted: (m) => { muted = m; },
+        isMuted: () => muted,
+        setMusic: (v) => { musicEnabled = v; },
+        setSfx: (v) => { sfxEnabled = v; }
+      };
+    })();
+
+    // =========================================================================
+    // 2. EDUCATIONAL CONTENT, QUIZZES & REFLECTION DATA
+    // =========================================================================
+    const HANDBOOK_DATA = {
+      faktorial: {
+        title: '1. Faktorial',
+        sections: [
+          {
+            heading: 'A. Pengertian Faktorial',
+            body: 'Faktorial adalah hasil perkalian bilangan bulat positif secara berurutan dari bilangan tersebut sampai dengan angka 1. Notasi faktorial dilambangkan dengan tanda seru (!).'
+          },
+          {
+            heading: 'B. Rumus & Ketentuan Khusus',
+            formula: 'n! = n × (n - 1) × (n - 2) × … × 3 × 2 × 1\nKetentuan khusus: 0! = 1 dan 1! = 1',
+            body: 'Keterangan: n! = faktorial dari bilangan n; n = bilangan bulat nonnegatif.'
+          },
+          {
+            heading: 'C. Sifat-Sifat Faktorial',
+            body: '1) n! = n × (n - 1)!   2) (n + 1)! = (n + 1) × n!   3) 0! = 1   4) 1! = 1'
+          },
+          {
+            heading: 'D. Contoh Soal & Pembahasan',
+            examples: [
+              { q: 'Contoh 1: Hitung nilai 5!', a: '5! = 5 × 4 × 3 × 2 × 1 = 120. Jadi, hasilnya adalah 120.' },
+              { q: 'Contoh 2: Tentukan nilai 7! / 5!', a: '7! / 5! = (7 × 6 × 5!) / 5! = 7 × 6 = 42.' },
+              { q: 'Contoh 3: Tentukan nilai 6! / (4! × 2!)', a: '(6 × 5 × 4!) / (4! × 2!) = (6 × 5) / (2 × 1) = 30 / 2 = 15.' }
+            ]
+          },
+          {
+            heading: 'E. Penerapan Sehari-hari',
+            body: 'Menghitung banyak urutan parkir kendaraan, antrean loket, atau susunan buku di rak.'
+          }
+        ]
+      },
+      pengisian: {
+        title: '2. Aturan Pengisian Tempat',
+        sections: [
+          {
+            heading: 'A. Pengertian',
+            body: 'Aturan pengisian tempat atau kaidah pencacahan adalah cara untuk menghitung banyak kemungkinan yang dapat terjadi dengan mengalikan banyak pilihan pada setiap posisi (disebut juga aturan perkalian).'
+          },
+          {
+            heading: 'B. Rumus',
+            formula: 'N = n₁ × n₂ × n₃ × … × nₖ',
+            body: 'Keterangan: N = jumlah seluruh kemungkinan; n₁, n₂, n₃ = jumlah pilihan pada setiap tahap.'
+          },
+          {
+            heading: 'C. Contoh Soal & Pembahasan',
+            examples: [
+              { q: 'Contoh 1: Siswa memiliki 3 baju, 2 celana, 2 sepatu. Banyak kombinasi pakaian?', a: 'N = 3 × 2 × 2 = 12 kemungkinan pakaian.' },
+              { q: 'Contoh 2: Kode 3 angka berbeda dari {1, 2, 3, 4, 5}. Banyak kode?', a: 'Tempat 1 = 5 pilihan, Tempat 2 = 4 pilihan, Tempat 3 = 3 pilihan. N = 5 × 4 × 3 = 60 kode.' },
+              { q: 'Contoh 3: Restoran punya 4 makanan, 3 minuman, 2 penutup. Banyak paket?', a: 'N = 4 × 3 × 2 = 24 paket.' }
+            ]
+          },
+          {
+            heading: 'D. Penerapan Sehari-hari',
+            body: 'Memilih kombinasi outfit, menyusun PIN/sandi digital, atau memilih paket menu restoran.'
+          }
+        ]
+      },
+      permutasi: {
+        title: '3. Permutasi',
+        sections: [
+          {
+            heading: 'A. Pengertian Permutasi',
+            body: 'Permutasi adalah cara menyusun beberapa objek dengan MEMPERHATIKAN URUTAN. Dalam permutasi, susunan AB berbeda dengan BA.'
+          },
+          {
+            heading: 'B. Jenis & Rumus Permutasi',
+            formula: '1) Seluruh unsur berbeda: P(n, n) = n!\n2) Sebagian unsur berbeda: P(n, r) = n! / (n - r)!\n3) Unsur yang sama: P = n! / (a! × b! × c! …)\n4) Permutasi siklis (melingkar): P siklis = (n - 1)!',
+            body: 'Keterangan: n = jumlah seluruh objek; r = objek yang dipilih dan disusun; a, b, c = banyak objek yang sama.'
+          },
+          {
+            heading: 'C. Contoh Soal & Pembahasan',
+            examples: [
+              { q: 'Seluruh unsur: 4 orang duduk berjajar. Banyak susunan?', a: 'P = 4! = 4 × 3 × 2 × 1 = 24.' },
+              { q: 'Sebagian unsur: Dari 5 peserta dipilih Juara 1, 2, 3.', a: 'P(5, 3) = 5! / (5 - 3)! = 5! / 2! = 5 × 4 × 3 = 60 susunan juara.' },
+              { q: 'Unsur sama: Susunan huruf berbeda dari kata MAMA?', a: 'n = 4, M = 2, A = 2 → P = 4! / (2! × 2!) = 24 / 4 = 6.' },
+              { q: 'Siklis: 6 orang mengelilingi meja bundar.', a: 'P = (6 - 1)! = 5! = 120 susunan.' }
+            ]
+          }
+        ]
+      },
+      kombinasi: {
+        title: '4. Kombinasi',
+        sections: [
+          {
+            heading: 'A. Pengertian Kombinasi',
+            body: 'Kombinasi adalah cara memilih beberapa objek dari sekumpulan objek TANPA memperhatikan urutan. Pilihan AB dianggap sama dengan BA.'
+          },
+          {
+            heading: 'B. Rumus Kombinasi',
+            formula: 'C(n, r) = n! / [r! × (n - r)!]',
+            body: 'Keterangan: n = jumlah seluruh objek; r = jumlah objek yang dipilih; C(n, r) = banyak kombinasi.'
+          },
+          {
+            heading: 'C. Contoh Soal & Pembahasan',
+            examples: [
+              { q: 'Contoh 1: Dari 5 siswa dipilih 2 perwakilan kelas.', a: 'C(5, 2) = 5! / (2! × 3!) = (5 × 4) / (2 × 1) = 10 pasangan.' },
+              { q: 'Contoh 2: Dari 8 orang dipilih 3 anggota tim.', a: 'C(8, 3) = 8! / (3! × 5!) = (8 × 7 × 6) / (3 × 2 × 1) = 336 / 6 = 56 kelompok.' }
+            ]
+          },
+          {
+            heading: 'D. Perbedaan Permutasi dan Kombinasi',
+            body: 'PERMUTASI: Memperhatikan urutan (AB ≠ BA), dipakai untuk posisi, peringkat, juara, atau jabatan.\nKOMBINASI: Tidak memperhatikan urutan (AB = BA), dipakai untuk memilih anggota kelompok atau tim.'
+          }
+        ]
+      }
+    };
+
+    const MC_QUESTIONS = [
+      {
+        id: 1, topic: 'Faktorial',
+        q: 'Nilai dari 6! adalah …',
+        options: ['A. 120', 'B. 240', 'C. 360', 'D. 720', 'E. 840'],
+        answer: 3,
+        explain: '6! = 6 × 5 × 4 × 3 × 2 × 1 = 720 (D).'
+      },
+      {
+        id: 2, topic: 'Faktorial',
+        q: 'Hasil dari 7! / 5! adalah …',
+        options: ['A. 12', 'B. 24', 'C. 35', 'D. 42', 'E. 56'],
+        answer: 3,
+        explain: '7! / 5! = (7 × 6 × 5!) / 5! = 7 × 6 = 42 (D).'
+      },
+      {
+        id: 3, topic: 'Aturan Pengisian Tempat',
+        q: 'Seorang siswa memiliki 3 pilihan baju, 4 pilihan celana, dan 2 pilihan sepatu. Banyak kombinasi pakaian yang dapat digunakan adalah …',
+        options: ['A. 9', 'B. 12', 'C. 18', 'D. 24', 'E. 36'],
+        answer: 3,
+        explain: 'N = 3 × 4 × 2 = 24 kombinasi pakaian (D).'
+      },
+      {
+        id: 4, topic: 'Aturan Pengisian Tempat',
+        q: 'Sebuah kode terdiri atas 3 angka berbeda yang diambil dari angka 1, 2, 3, 4, dan 5. Banyak kode yang dapat dibuat adalah …',
+        options: ['A. 15', 'B. 20', 'C. 30', 'D. 50', 'E. 60'],
+        answer: 4,
+        explain: 'N = 5 × 4 × 3 = 60 kode berbeda (E).'
+      },
+      {
+        id: 5, topic: 'Permutasi',
+        q: 'Dari 6 peserta lomba akan dipilih juara 1, juara 2, dan juara 3. Banyak susunan juara yang mungkin adalah …',
+        options: ['A. 18', 'B. 36', 'C. 60', 'D. 120', 'E. 216'],
+        answer: 3,
+        explain: 'P(6, 3) = 6! / (6 - 3)! = 6 × 5 × 4 = 120 susunan (D).'
+      },
+      {
+        id: 6, topic: 'Permutasi',
+        q: 'Banyak susunan berbeda dari huruf-huruf pada kata MAMA adalah …',
+        options: ['A. 4', 'B. 6', 'C. 8', 'D. 12', 'E. 24'],
+        answer: 1,
+        explain: 'P = 4! / (2! × 2!) = 24 / 4 = 6 susunan berbeda (B).'
+      },
+      {
+        id: 7, topic: 'Kombinasi',
+        q: 'Dari 7 siswa akan dipilih 3 siswa sebagai anggota tim. Banyak kelompok yang dapat dibentuk adalah …',
+        options: ['A. 21', 'B. 28', 'C. 35', 'D. 42', 'E. 49'],
+        answer: 2,
+        explain: 'C(7, 3) = 7! / (3! × 4!) = (7 × 6 × 5) / (3 × 2 × 1) = 35 kelompok (C).'
+      }
+    ];
+
+    const ESSAY_QUESTIONS = [
+      {
+        id: 8, topic: 'Faktorial',
+        q: 'Hitung dan sederhanakan bentuk berikut: 8! / (6! × 2!). Tuliskan langkah penyelesaian secara lengkap.',
+        explain: '8! / (6! × 2!) = (8 × 7 × 6!) / (6! × 2!) = (8 × 7) / 2 = 56 / 2 = 28.',
+        check: (txt) => {
+          const t = txt.toLowerCase();
+          let pts = 0;
+          if (t.includes('28')) pts += 5;
+          if (t.includes('8') && t.includes('7') && (t.includes('6!') || t.includes('56'))) pts += 3;
+          if (t.includes('2!') || t.includes('/ 2') || t.includes(': 2')) pts += 2;
+          return Math.min(10, pts);
+        }
+      },
+      {
+        id: 9, topic: 'Permutasi',
+        q: 'Terdapat 5 orang yang akan menempati 3 posisi berbeda dalam suatu kepanitiaan, yaitu ketua, wakil ketua, dan sekretaris. Tentukan banyak susunan jabatan yang mungkin dan jelaskan mengapa soal tersebut menggunakan permutasi.',
+        explain: 'n = 5, r = 3. P(5, 3) = 5! / (5 - 3)! = 5! / 2! = 5 × 4 × 3 = 60. Menggunakan permutasi karena jabatan ketua, wakil ketua, dan sekretaris berbeda sehingga urutan/posisi memengaruhi hasil.',
+        check: (txt) => {
+          const t = txt.toLowerCase();
+          let pts = 0;
+          if (t.includes('60')) pts += 4;
+          if (t.includes('p(5,3)') || t.includes('5!') || t.includes('5 x 4 x 3') || t.includes('5 × 4 × 3')) pts += 3;
+          if (t.includes('urutan') || t.includes('posisi') || t.includes('jabatan berbeda') || t.includes('memperhatikan')) pts += 3;
+          return Math.min(10, pts);
+        }
+      },
+      {
+        id: 10, topic: 'Kombinasi',
+        q: 'Dalam suatu kelas terdapat 10 siswa. Guru akan memilih 4 siswa sebagai perwakilan kelas untuk mengikuti kegiatan sekolah. Tentukan banyak kelompok yang dapat dibentuk. Tuliskan rumus dan langkah penyelesaiannya.',
+        explain: 'n = 10, r = 4. C(10, 4) = 10! / (4! × 6!) = (10 × 9 × 8 × 7) / (4 × 3 × 2 × 1) = 5040 / 24 = 210 kelompok.',
+        check: (txt) => {
+          const t = txt.toLowerCase();
+          let pts = 0;
+          if (t.includes('210')) pts += 4;
+          if (t.includes('c(10,4)') || t.includes('10!') || t.includes('4!') || t.includes('6!')) pts += 3;
+          if (t.includes('5040') || (t.includes('10') && t.includes('9') && t.includes('8') && t.includes('7'))) pts += 3;
+          return Math.min(10, pts);
+        }
+      }
+    ];
+
+    const REFLECTION_QUESTIONS = [
+      '1. Apa hal baru yang kamu pelajari setelah memainkan game ini?',
+      '2. Materi apa yang paling mudah kamu pahami? Mengapa?',
+      '3. Materi apa yang masih sulit kamu pahami?',
+      '4. Apa perbedaan utama antara permutasi dan kombinasi?',
+      '5. Bagaimana cara kamu menentukan apakah suatu soal harus diselesaikan menggunakan aturan pengisian tempat, permutasi, atau kombinasi?',
+      '6. Apakah cerita dan misi dalam game membantu kamu memahami materi peluang?',
+      '7. Apa yang akan kamu lakukan untuk meningkatkan pemahaman matematika?'
+    ];
+
+    // =========================================================================
+    // 3. GAME STATE & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'gta_mathematics_city_save_v1';
+    const defaultState = {
+      started: false,
+      money: 250,
+      xp: 0,
+      level: 1,
+      stamina: 100,
+      custom: { gender: 'male', hair: 'short', outfit: 'hoodie', color: '#2563eb' },
+      missions: { intro: false, m1: false, m2: false, m3: false, m4: false, final: false },
+      reflectionDone: false,
+      achievements: [],
+      quizScore: null
+    };
+    let state = JSON.parse(JSON.stringify(defaultState));
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...JSON.parse(JSON.stringify(defaultState)), ...parsed };
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function addReward(xpGain, moneyGain, achId, achLabel) {
+      state.xp += xpGain;
+      state.money += moneyGain;
+      state.level = 1 + Math.floor(state.xp / 150);
+      if (achId && !state.achievements.includes(achId)) {
+        state.achievements.push(achId);
+        showToast(`🏆 Achievement Unlocked: ${achLabel}!`, 'amber');
+      }
+      showToast(`+${xpGain} XP & +$${moneyGain}`, 'emerald');
+      SoundFX.success();
+      updateHUD();
+      saveProgress();
+    }
+
+    function showToast(msg, color = 'sky') {
+      const el = document.createElement('div');
+      const colors = {
+        sky: 'border-sky-400 text-sky-200',
+        emerald: 'border-emerald-400 text-emerald-200',
+        amber: 'border-amber-400 text-amber-200',
+        rose: 'border-rose-400 text-rose-200'
+      };
+      el.className = `glass-dark px-4 py-2 rounded-xl border-l-4 ${colors[color] || colors.sky} text-xs font-bold shadow-xl animate-pop`;
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    // =========================================================================
+    // 4. PROCEDURAL TEXTURES & ORGANIC 3D HUMAN BUILDER (ZERO BLOCKY BODIES!)
+    // =========================================================================
+    function makeAsphaltTex() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#262b34'; ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1600; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.08)';
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(125, 0, 6, 256);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      return t;
+    }
+
+    function makeBuildingTex(baseColor, winColor) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseColor; ctx.fillRect(0, 0, 256, 256);
+      for (let y = 16; y < 240; y += 36) {
+        for (let x = 16; x < 240; x += 36) {
+          ctx.fillStyle = Math.random() > 0.25 ? winColor : '#1e293b';
+          ctx.fillRect(x, y, 22, 24);
+          ctx.fillStyle = 'rgba(255,255,255,0.18)';
+          ctx.fillRect(x + 2, y + 2, 8, 10);
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      return t;
+    }
+
+    function createHumanCharacter(opts = {}) {
+      const gender = opts.gender || 'male';
+      const hairStyle = opts.hair || 'short';
+      const outfit = opts.outfit || 'hoodie';
+      const outfitColor = opts.color || '#2563eb';
+      const skinColor = opts.skin || '#e8b89a';
+      const hairColor = opts.hairColor || '#1e1b18';
+      const pantsColor = opts.pantsColor || '#1e293b';
+
+      const root = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.62, metalness: 0.04 });
+      const clothMat = new THREE.MeshStandardMaterial({ color: outfitColor, roughness: 0.68, metalness: 0.05 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.75 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.5 });
+      const soleMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.8 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.55 });
+
+      const shoulderW = gender === 'female' ? 0.19 : 0.23;
+      const hipW = gender === 'female' ? 0.145 : 0.13;
+      const chestScaleX = gender === 'female' ? 0.92 : 1.08;
+      const waistScale = gender === 'female' ? 0.72 : 0.86;
+
+      // Pelvis / Hips
+      const pelvis = new THREE.Group();
+      pelvis.position.y = 0.92;
+      root.add(pelvis);
+
+      const pelvisGeo = new THREE.SphereGeometry(0.155, 20, 14);
+      pelvisGeo.scale(1.12, 0.72, 0.82);
+      const pelvisMesh = new THREE.Mesh(pelvisGeo, pantsMat);
+      pelvisMesh.castShadow = true;
+      pelvis.add(pelvisMesh);
+
+      // Spine + Sculpted Lathe Torso
+      const spine = new THREE.Group();
+      spine.position.y = 0.05;
+      pelvis.add(spine);
+
+      const torsoPts = [
+        new THREE.Vector2(0.135 * waistScale, 0.0),
+        new THREE.Vector2(0.142 * waistScale, 0.14),
+        new THREE.Vector2(0.175 * chestScaleX, 0.34),
+        new THREE.Vector2(0.185 * chestScaleX, 0.45),
+        new THREE.Vector2(0.085, 0.52)
+      ];
+      const torsoGeo = new THREE.LatheGeometry(torsoPts, 24);
+      torsoGeo.scale(1.15, 1, 0.72);
+      const torsoMesh = new THREE.Mesh(torsoGeo, clothMat);
+      torsoMesh.castShadow = true;
+      spine.add(torsoMesh);
+
+      if (outfit === 'hoodie') {
+        const hoodGeo = new THREE.TorusGeometry(0.095, 0.032, 12, 24, Math.PI * 1.35);
+        const hood = new THREE.Mesh(hoodGeo, clothMat);
+        hood.position.set(0, 0.50, -0.02);
+        hood.rotation.x = Math.PI / 2.2;
+        hood.rotation.z = -0.5;
+        spine.add(hood);
+      } else if (outfit === 'blazer') {
+        const shirtGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.16, 16);
+        const shirt = new THREE.Mesh(shirtGeo, new THREE.MeshStandardMaterial({ color: '#f8fafc' }));
+        shirt.position.set(0, 0.43, 0.055);
+        spine.add(shirt);
+      }
+
+      // Neck
+      const neck = new THREE.Group();
+      neck.position.set(0, 0.52, 0);
+      spine.add(neck);
+      const neckGeo = new THREE.CylinderGeometry(0.052, 0.062, 0.12, 18);
+      const neckMesh = new THREE.Mesh(neckGeo, skinMat);
+      neckMesh.position.y = 0.05;
+      neckMesh.castShadow = true;
+      neck.add(neckMesh);
+
+      // Head Group (organic cranium, jaw, ears, eyes, eyebrows, nose, animating mouth, layered hair)
+      const head = new THREE.Group();
+      head.position.set(0, 0.13, 0.01);
+      neck.add(head);
+
+      const craniumGeo = new THREE.SphereGeometry(0.125, 24, 20);
+      craniumGeo.scale(0.92, 1.06, 0.98);
+      const cranium = new THREE.Mesh(craniumGeo, skinMat);
+      cranium.position.y = 0.08;
+      cranium.castShadow = true;
+      head.add(cranium);
+
+      const jawGeo = new THREE.SphereGeometry(0.095, 20, 16);
+      jawGeo.scale(0.84, 0.78, 0.88);
+      const jaw = new THREE.Mesh(jawGeo, skinMat);
+      jaw.position.set(0, 0.015, 0.022);
+      head.add(jaw);
+
+      [-1, 1].forEach(side => {
+        const earGeo = new THREE.SphereGeometry(0.025, 12, 10);
+        earGeo.scale(0.45, 1.1, 0.7);
+        const ear = new THREE.Mesh(earGeo, skinMat);
+        ear.position.set(side * 0.112, 0.065, -0.005);
+        head.add(ear);
+      });
+
+      const scleraMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 });
+      const irisMat = new THREE.MeshStandardMaterial({ color: '#3b2f2f', roughness: 0.2 });
+      const pupilMat = new THREE.MeshBasicMaterial({ color: '#09090b' });
+      [-1, 1].forEach(side => {
+        const eyeGrp = new THREE.Group();
+        eyeGrp.position.set(side * 0.042, 0.082, 0.105);
+        const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.017, 14, 12), scleraMat);
+        sclera.scale.set(1.1, 0.85, 0.65);
+        const iris = new THREE.Mesh(new THREE.SphereGeometry(0.010, 12, 10), irisMat);
+        iris.position.z = 0.007;
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 10, 8), pupilMat);
+        pupil.position.z = 0.012;
+        eyeGrp.add(sclera, iris, pupil);
+        head.add(eyeGrp);
+
+        const browGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.036, 8);
+        const brow = new THREE.Mesh(browGeo, hairMat);
+        brow.rotation.z = Math.PI / 2 - side * 0.08;
+        brow.position.set(side * 0.042, 0.108, 0.108);
+        head.add(brow);
+      });
+
+      const noseGeo = new THREE.ConeGeometry(0.015, 0.038, 12);
+      const nose = new THREE.Mesh(noseGeo, skinMat);
+      nose.rotation.x = Math.PI * 0.35;
+      nose.position.set(0, 0.058, 0.123);
+      head.add(nose);
+
+      const mouthMat = new THREE.MeshStandardMaterial({ color: '#a84a4a', roughness: 0.45 });
+      const mouthGeo = new THREE.SphereGeometry(0.022, 12, 10);
+      mouthGeo.scale(1.35, 0.35, 0.5);
+      const mouth = new THREE.Mesh(mouthGeo, mouthMat);
+      mouth.position.set(0, 0.018, 0.106);
+      head.add(mouth);
+
+      // Detailed Layered Hair
+      const hairGrp = new THREE.Group();
+      head.add(hairGrp);
+      const capGeo = new THREE.SphereGeometry(0.131, 22, 18, 0, Math.PI * 2, 0, Math.PI * 0.58);
+      capGeo.scale(0.95, 1.04, 1.01);
+      const cap = new THREE.Mesh(capGeo, hairMat);
+      cap.position.y = 0.088;
+      cap.rotation.x = -0.18;
+      hairGrp.add(cap);
+
+      if (hairStyle === 'swept') {
+        const bang = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), hairMat);
+        bang.scale.set(1.4, 0.55, 0.85);
+        bang.position.set(0.02, 0.165, 0.075);
+        bang.rotation.z = -0.25;
+        hairGrp.add(bang);
+      } else if (hairStyle === 'long') {
+        const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.135, 0.28, 18), hairMat);
+        backHair.position.set(0, -0.02, -0.045);
+        hairGrp.add(backHair);
+        if (gender === 'female') {
+          const pony = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 14), hairMat);
+          pony.position.set(0, 0.04, -0.15);
+          pony.rotation.x = -0.35;
+          hairGrp.add(pony);
+        }
+      }
+
+      function makeLimb(rTop, rMid, rBot, len, mat) {
+        const pts = [
+          new THREE.Vector2(rBot, -len),
+          new THREE.Vector2(rMid, -len * 0.5),
+          new THREE.Vector2(rTop, 0)
+        ];
+        const geo = new THREE.LatheGeometry(pts, 18);
+        const m = new THREE.Mesh(geo, mat);
+        m.castShadow = true;
+        return m;
+      }
+
+      function makeHand(side) {
+        const hGrp = new THREE.Group();
+        const palm = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), skinMat);
+        palm.scale.set(0.85, 1.15, 0.55);
+        palm.position.y = -0.025;
+        hGrp.add(palm);
+        for (let f = 0; f < 4; f++) {
+          const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0045, 0.042, 8), skinMat);
+          finger.position.set((f - 1.5) * 0.012 * side, -0.068, 0.003);
+          hGrp.add(finger);
+        }
+        const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.005, 0.032, 8), skinMat);
+        thumb.position.set(-0.024 * side, -0.036, 0.015);
+        thumb.rotation.z = side * 0.55;
+        hGrp.add(thumb);
+        return hGrp;
+      }
+
+      const arms = {};
+      [-1, 1].forEach(side => {
+        const name = side === -1 ? 'L' : 'R';
+        const shoulder = new THREE.Group();
+        shoulder.position.set(side * shoulderW, 0.44, 0);
+        spine.add(shoulder);
+
+        shoulder.add(new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 12), clothMat));
+        shoulder.add(makeLimb(0.052, 0.045, 0.040, 0.27, clothMat));
+
+        const elbow = new THREE.Group();
+        elbow.position.y = -0.27;
+        shoulder.add(elbow);
+        elbow.add(new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 10), skinMat));
+        elbow.add(makeLimb(0.038, 0.034, 0.027, 0.25, skinMat));
+
+        const hand = makeHand(side);
+        hand.position.y = -0.25;
+        elbow.add(hand);
+
+        arms[name] = { shoulder, elbow, hand };
+      });
+
+      const legs = {};
+      [-1, 1].forEach(side => {
+        const name = side === -1 ? 'L' : 'R';
+        const hip = new THREE.Group();
+        hip.position.set(side * (hipW * 0.72), -0.03, 0);
+        pelvis.add(hip);
+        hip.add(makeLimb(0.075, 0.064, 0.052, 0.42, pantsMat));
+
+        const knee = new THREE.Group();
+        knee.position.y = -0.42;
+        hip.add(knee);
+        knee.add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), pantsMat));
+        knee.add(makeLimb(0.052, 0.046, 0.036, 0.40, pantsMat));
+
+        const foot = new THREE.Group();
+        foot.position.y = -0.41;
+        knee.add(foot);
+
+        const shoeUpper = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 10), shoeMat);
+        shoeUpper.scale.set(0.95, 0.75, 1.85);
+        shoeUpper.position.set(0, -0.02, 0.042);
+        foot.add(shoeUpper);
+
+        const sole = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.05, 0.022, 14), soleMat);
+        sole.scale.set(0.95, 1, 1.85);
+        sole.position.set(0, -0.048, 0.042);
+        foot.add(sole);
+
+        legs[name] = { hip, knee, foot };
+      });
+
+      return {
+        root,
+        rig: { pelvis, spine, neck, head, mouth, arms, legs },
+        animTime: Math.random() * 10
+      };
+    }
+
+    function animateHuman(charObj, mode, dt, talkFlag = false) {
+      charObj.animTime += dt;
+      const t = charObj.animTime;
+      const r = charObj.rig;
+
+      r.mouth.scale.y = talkFlag ? (0.35 + Math.abs(Math.sin(t * 14)) * 0.9) : 0.35;
+
+      if (mode === 'idle') {
+        r.pelvis.position.y = 0.92 + Math.sin(t * 2.2) * 0.008;
+        r.spine.rotation.x = Math.sin(t * 2.2) * 0.02;
+        r.spine.rotation.y = 0;
+        r.legs.L.hip.rotation.x = r.legs.R.hip.rotation.x = 0;
+        r.legs.L.knee.rotation.x = r.legs.R.knee.rotation.x = 0.04;
+        r.arms.L.shoulder.rotation.x = Math.sin(t * 2.0) * 0.04;
+        r.arms.R.shoulder.rotation.x = -Math.sin(t * 2.0) * 0.04;
+        r.arms.L.shoulder.rotation.z = 0.06;
+        r.arms.R.shoulder.rotation.z = -0.06;
+        r.arms.L.elbow.rotation.x = talkFlag ? (-0.7 + Math.sin(t * 6) * 0.25) : -0.15;
+        r.arms.R.elbow.rotation.x = talkFlag ? (-0.8 + Math.cos(t * 5) * 0.25) : -0.15;
+      } else if (mode === 'walk' || mode === 'run') {
+        const freq = mode === 'run' ? 11.5 : 7.2;
+        const amp = mode === 'run' ? 0.85 : 0.52;
+        const s = Math.sin(t * freq);
+        const c = Math.cos(t * freq);
+        r.pelvis.position.y = 0.92 + Math.abs(c) * (mode === 'run' ? 0.06 : 0.028);
+        r.pelvis.rotation.y = s * 0.08;
+        r.spine.rotation.x = mode === 'run' ? 0.22 : 0.06;
+        r.spine.rotation.y = -s * 0.08;
+
+        r.legs.L.hip.rotation.x = s * amp;
+        r.legs.R.hip.rotation.x = -s * amp;
+        r.legs.L.knee.rotation.x = Math.max(0.05, -c * amp * 0.9 + 0.25);
+        r.legs.R.knee.rotation.x = Math.max(0.05, c * amp * 0.9 + 0.25);
+
+        r.arms.L.shoulder.rotation.x = -s * amp * 0.85;
+        r.arms.R.shoulder.rotation.x = s * amp * 0.85;
+        r.arms.L.shoulder.rotation.z = 0.08;
+        r.arms.R.shoulder.rotation.z = -0.08;
+        r.arms.L.elbow.rotation.x = mode === 'run' ? -1.25 : -0.35 - Math.max(0, s) * 0.25;
+        r.arms.R.elbow.rotation.x = mode === 'run' ? -1.25 : -0.35 - Math.max(0, -s) * 0.25;
+      } else if (mode === 'jump') {
+        r.spine.rotation.x = 0.12;
+        r.legs.L.hip.rotation.x = -0.45;
+        r.legs.R.hip.rotation.x = -0.25;
+        r.legs.L.knee.rotation.x = 0.85;
+        r.legs.R.knee.rotation.x = 0.55;
+        r.arms.L.shoulder.rotation.x = -0.85;
+        r.arms.R.shoulder.rotation.x = -0.85;
+      } else if (mode === 'sit') {
+        r.pelvis.position.y = 0.52;
+        r.spine.rotation.x = -0.08;
+        r.legs.L.hip.rotation.x = -1.45;
+        r.legs.R.hip.rotation.x = -1.45;
+        r.legs.L.knee.rotation.x = 1.45;
+        r.legs.R.knee.rotation.x = 1.45;
+        r.arms.L.shoulder.rotation.x = -0.95;
+        r.arms.R.shoulder.rotation.x = -0.95;
+        r.arms.L.elbow.rotation.x = -0.35;
+        r.arms.R.elbow.rotation.x = -0.35;
+      }
+    }
+
+    // =========================================================================
+    // 5. THREE.JS OPEN-WORLD CITY SCENE SETUP
+    // =========================================================================
+    const container = document.getElementById('game-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#7dd3fc');
+    scene.fog = new THREE.FogExp2('#7dd3fc', 0.0045);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 450);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight('#e0f2fe', '#334155', 0.75);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight('#fffbeb', 1.15);
+    sunLight.position.set(60, 110, 50);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 280;
+    const d = 110;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    scene.add(sunLight);
+
+    const groundGeo = new THREE.PlaneGeometry(420, 420);
+    const groundMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.92 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const roadTex = makeAsphaltTex();
+    function addRoad(x, z, w, l, rotY = 0) {
+      const t = roadTex.clone();
+      t.needsUpdate = true;
+      t.repeat.set(1, Math.max(1, Math.floor(l / 12)));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }));
+      m.rotation.x = -Math.PI / 2;
+      m.rotation.z = rotY;
+      m.position.set(x, 0.03, z);
+      m.receiveShadow = true;
+      scene.add(m);
+    }
+
+    addRoad(0, 0, 14, 280, 0);
+    addRoad(0, 0, 14, 280, Math.PI / 2);
+    addRoad(-65, 0, 11, 200, 0);
+    addRoad(65, 0, 11, 200, 0);
+    addRoad(0, -65, 11, 200, Math.PI / 2);
+    addRoad(0, 65, 11, 200, Math.PI / 2);
+
+    const colliders = [];
+
+    function addBuilding(x, z, w, h, d, color, winColor = '#93c5fd', label = '') {
+      const tex = makeBuildingTex(color, winColor);
+      tex.repeat.set(Math.max(1, Math.round(w / 10)), Math.max(1, Math.round(h / 10)));
+      const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, h / 2, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      colliders.push({ minX: x - w / 2 - 0.6, maxX: x + w / 2 + 0.6, minZ: z - d / 2 - 0.6, maxZ: z + d / 2 + 0.6 });
+
+      if (label) {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+        const cx = c.getContext('2d');
+        cx.fillStyle = '#0f172a'; cx.fillRect(0, 0, 512, 128);
+        cx.strokeStyle = '#38bdf8'; cx.lineWidth = 6; cx.strokeRect(4, 4, 504, 120);
+        cx.fillStyle = '#f8fafc'; cx.font = 'bold 34px Inter, sans-serif'; cx.textAlign = 'center';
+        cx.fillText(label, 256, 76);
+        const sign = new THREE.Mesh(
+          new THREE.PlaneGeometry(Math.min(w * 0.9, 12), 2.8),
+          new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })
+        );
+        sign.position.set(x, Math.min(h - 2, 7), z + d / 2 + 0.12);
+        scene.add(sign);
+      }
+      return mesh;
+    }
+
+    function addTree(x, z) {
+      const grp = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.34, 2.4, 10),
+        new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.9 })
+      );
+      trunk.position.y = 1.2; trunk.castShadow = true;
+      grp.add(trunk);
+      const leafMat = new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.8 });
+      [[0, 3.1, 0, 1.5], [-0.7, 2.7, 0.4, 1.05], [0.7, 2.8, -0.3, 1.1]].forEach(([lx, ly, lz, lr]) => {
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(lr, 14, 12), leafMat);
+        crown.position.set(lx, ly, lz);
+        crown.castShadow = true;
+        grp.add(crown);
+      });
+      grp.position.set(x, 0, z);
+      scene.add(grp);
+    }
+
+    const AREAS = [
+      { id: 'center', name: 'Area 1: City Center', x: 0, z: 0, color: '#38bdf8' },
+      { id: 'academy', name: 'Area 2: Factorial Academy', x: -65, z: -55, color: '#a855f7' },
+      { id: 'mall', name: 'Area 3: Arrangement Mall', x: 65, z: -55, color: '#f59e0b' },
+      { id: 'station', name: 'Area 4: Permutation Station', x: -65, z: 55, color: '#ec4899' },
+      { id: 'park', name: 'Area 5: Combination Park', x: 65, z: 55, color: '#10b981' },
+      { id: 'tower', name: 'Area 6: Mathematics Tower', x: 0, z: -105, color: '#ef4444' }
+    ];
+
+    addBuilding(-22, -22, 16, 20, 14, '#1e3a5f', '#7dd3fc', 'APARTEMEN PEMAIN');
+    addBuilding(22, -22, 18, 28, 16, '#334155', '#93c5fd', 'CITY OFFICE');
+    addBuilding(22, 22, 16, 10, 14, '#7c2d12', '#fde047', 'TOKO PAKAIAN');
+    addBuilding(-22, 22, 16, 9, 14, '#3f3f46', '#fb923c', 'GARASI KOTA');
+
+    addBuilding(-75, -72, 24, 15, 18, '#3b0764', '#e9d5ff', 'FACTORIAL ACADEMY');
+    const expoPad = new THREE.Mesh(
+      new THREE.CylinderGeometry(11, 11.5, 0.25, 32),
+      new THREE.MeshStandardMaterial({ color: '#4c1d95', roughness: 0.6 })
+    );
+    expoPad.position.set(-50, 0.12, -52);
+    expoPad.receiveShadow = true;
+    scene.add(expoPad);
+
+    addBuilding(75, -72, 26, 14, 20, '#78350f', '#fef08a', 'ARRANGEMENT MALL');
+    addBuilding(86, -42, 14, 10, 12, '#9a3412', '#fed7aa', 'RESTORAN & BIOSKOP');
+
+    addBuilding(-78, 72, 26, 12, 18, '#831843', '#fbcfe8', 'PERMUTATION STATION');
+    const podium = new THREE.Mesh(new THREE.BoxGeometry(10, 0.6, 4), new THREE.MeshStandardMaterial({ color: '#be185d' }));
+    podium.position.set(-52, 0.3, 56);
+    scene.add(podium);
+
+    const parkGrass = new THREE.Mesh(new THREE.PlaneGeometry(52, 52), new THREE.MeshStandardMaterial({ color: '#166534', roughness: 0.95 }));
+    parkGrass.rotation.x = -Math.PI / 2;
+    parkGrass.position.set(68, 0.04, 58);
+    parkGrass.receiveShadow = true;
+    scene.add(parkGrass);
+    addBuilding(82, 74, 16, 9, 12, '#064e3b', '#6ee7b7', 'PUSAT KEGIATAN');
+    for (let i = 0; i < 12; i++) {
+      addTree(48 + (i % 4) * 12, 40 + Math.floor(i / 4) * 14);
+    }
+
+    addBuilding(0, -122, 22, 52, 22, '#0f172a', '#38bdf8', 'MATHEMATICS TOWER');
+
+    [[-12, -40], [12, -40], [-12, 40], [12, 40], [-40, -12], [40, -12], [-40, 12], [40, 12]].forEach(([tx, tz]) => addTree(tx, tz));
+
+    // =========================================================================
+    // 6. DRIVABLE 3D VEHICLES
+    // =========================================================================
+    const vehicles = [];
+    function createVehicle(x, z, color, rotY = 0) {
+      const grp = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.45 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.15, metalness: 0.8 });
+      const wheelMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.8 });
+
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.65, 4.3), bodyMat);
+      chassis.position.y = 0.6; chassis.castShadow = true;
+      grp.add(chassis);
+
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.62, 2.1), glassMat);
+      cabin.position.set(0, 1.15, -0.2); cabin.castShadow = true;
+      grp.add(cabin);
+
+      const wheels = [];
+      [[-1.05, 0.38, 1.35], [1.05, 0.38, 1.35], [-1.05, 0.38, -1.35], [1.05, 0.38, -1.35]].forEach(([wx, wy, wz]) => {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.28, 18), wheelMat);
+        w.rotation.z = Math.PI / 2;
+        w.position.set(wx, wy, wz);
+        grp.add(w);
+        wheels.push(w);
+      });
+
+      grp.position.set(x, 0, z);
+      grp.rotation.y = rotY;
+      scene.add(grp);
+      const vObj = { mesh: grp, wheels, speed: 0, rotY, x, z };
+      vehicles.push(vObj);
+      return vObj;
+    }
+
+    createVehicle(-10, 14, '#ef4444', 0);
+    createVehicle(10, -14, '#3b82f6', Math.PI);
+    createVehicle(-52, 12, '#10b981', Math.PI / 2);
+    createVehicle(52, -12, '#f59e0b', -Math.PI / 2);
+
+    // =========================================================================
+    // 7. PLAYER CHARACTER & NPCs (ALL ORGANIC 3D HUMANS)
+    // =========================================================================
+    let playerMeshObj = createHumanCharacter(state.custom);
+    scene.add(playerMeshObj.root);
+    const playerState = {
+      x: 0, y: 0, z: 12,
+      vy: 0, grounded: true,
+      rotY: Math.PI,
+      camYaw: 0, camPitch: 0.28,
+      driving: null
+    };
+
+    function rebuildPlayerCharacter() {
+      const pos = playerMeshObj.root.position.clone();
+      const rot = playerMeshObj.root.rotation.y;
+      scene.remove(playerMeshObj.root);
+      playerMeshObj = createHumanCharacter(state.custom);
+      playerMeshObj.root.position.copy(pos);
+      playerMeshObj.root.rotation.y = rot;
+      scene.add(playerMeshObj.root);
+    }
+
+    const npcs = [];
+    function spawnNPC(id, name, role, avatar, x, z, opts, onInteract) {
+      const charObj = createHumanCharacter(opts);
+      charObj.root.position.set(x, 0, z);
+      scene.add(charObj.root);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.35, 0.04, 10, 24),
+        new THREE.MeshBasicMaterial({ color: '#fbbf24' })
+      );
+      ring.position.set(0, 2.25, 0);
+      charObj.root.add(ring);
+
+      const npc = { id, name, role, avatar, x, z, charObj, ring, onInteract };
+      npcs.push(npc);
+      return npc;
+    }
+
+    const pedestrians = [];
+    for (let i = 0; i < 10; i++) {
+      const ped = createHumanCharacter({
+        gender: i % 2 === 0 ? 'female' : 'male',
+        hair: ['short', 'swept', 'long'][i % 3],
+        outfit: ['hoodie', 'jacket', 'blazer'][i % 3],
+        color: ['#0284c7', '#be123c', '#047857', '#b45309', '#6d28d9'][i % 5]
+      });
+      const px = (i % 2 === 0 ? -9 : 9) + (Math.random() - 0.5) * 2;
+      const pz = -80 + i * 16;
+      ped.root.position.set(px, 0, pz);
+      scene.add(ped.root);
+      pedestrians.push({ charObj: ped, x: px, z: pz, dir: i % 2 === 0 ? 1 : -1, speed: 1.8 + Math.random() * 0.7 });
+    }
+
+    // =========================================================================
+    // 8. STORY NPCs & INTERACTIVE MISSIONS
+    // =========================================================================
+    spawnNPC('max', 'Professor Max', 'Ilmuwan Matematika Kota', '👨‍🔬', 4, 2,
+      { gender: 'male', hair: 'swept', outfit: 'blazer', color: '#e2e8f0', hairColor: '#94a3b8' },
+      () => openProfessorMaxDialogue()
+    );
+
+    spawnNPC('clara', 'Bu Clara', 'Dosen Factorial Academy', '👩‍🏫', -62, -55,
+      { gender: 'female', hair: 'long', outfit: 'blazer', color: '#7c3aed' },
+      () => openMission1()
+    );
+
+    spawnNPC('hendra', 'Pak Hendra', 'Manajer Arrangement Mall', '🧑‍💼', 62, -55,
+      { gender: 'male', hair: 'short', outfit: 'jacket', color: '#d97706' },
+      () => openMission2()
+    );
+
+    spawnNPC('rian', 'Kak Rian', 'Koordinator Permutation Station', '🎤', -62, 55,
+      { gender: 'male', hair: 'swept', outfit: 'hoodie', color: '#db2777' },
+      () => openMission3()
+    );
+
+    spawnNPC('bima', 'Coach Bima', 'Pembina Combination Park', '🏃‍♂️', 62, 55,
+      { gender: 'male', hair: 'short', outfit: 'hoodie', color: '#059669' },
+      () => openMission4()
+    );
+
+    spawnNPC('tower_ai', 'Sistem Mathematics Tower', 'Gerbang Ujian Akhir', '🏛️', 0, -104,
+      { gender: 'female', hair: 'swept', outfit: 'blazer', color: '#0284c7' },
+      () => openFinalChallengeGate()
+    );
+
+    // =========================================================================
+    // 9. DIALOGUE & INTERACTIVE MISSION MODALS
+    // =========================================================================
+    function openDialogue(speaker, role, avatar, text, buttons) {
+      try { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
+      document.getElementById('dlg-speaker').textContent = speaker;
+      document.getElementById('dlg-role').textContent = role;
+      document.getElementById('dlg-avatar').textContent = avatar;
+      document.getElementById('dlg-text').textContent = text;
+      const act = document.getElementById('dlg-actions');
+      act.innerHTML = '';
+      buttons.forEach(b => {
+        const btn = document.createElement('button');
+        btn.className = `btn-gta px-4 py-2 rounded-xl text-xs font-bold ${b.primary ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'}`;
+        btn.textContent = b.label;
+        btn.addEventListener('click', () => { SoundFX.click(); b.onClick(); });
+        act.appendChild(btn);
+      });
+      document.getElementById('dialogue-modal').classList.remove('hidden');
+    }
+
+    function closeDialogue() {
+      document.getElementById('dialogue-modal').classList.add('hidden');
+    }
+    document.getElementById('dlg-close').addEventListener('click', closeDialogue);
+
+    function openModal(title, htmlContent) {
+      try { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
+      document.getElementById('modal-title').textContent = title;
+      const body = document.getElementById('modal-body');
+      body.innerHTML = htmlContent;
+      document.getElementById('overlay-modal').classList.remove('hidden');
+      return body;
+    }
+
+    function closeModal() {
+      document.getElementById('overlay-modal').classList.add('hidden');
+    }
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+
+    function openProfessorMaxDialogue() {
+      const doneCount = ['m1', 'm2', 'm3', 'm4'].filter(k => state.missions[k]).length;
+      if (!state.missions.intro) {
+        openDialogue('Professor Max', 'Ilmuwan Matematika Kota', '👨‍🔬',
+          'Selamat datang di Mathematics City! Database kota mengalami gangguan besar: jadwal stasiun, pameran kendaraan, kombinasi toko, dan tim festival tidak bisa dihitung. Aku butuh bantuanmu menguasai 4 kemampuan: Faktorial, Aturan Pengisian Tempat, Permutasi, dan Kombinasi!',
+          [
+            { label: 'Saya Siap Membantu!', primary: true, onClick: () => {
+              state.missions.intro = true;
+              addReward(50, 100);
+              closeDialogue();
+            }},
+            { label: 'Buka Buku Materi', primary: false, onClick: () => { closeDialogue(); openHandbook('faktorial'); } }
+          ]
+        );
+      } else if (doneCount < 4) {
+        openDialogue('Professor Max', 'Ilmuwan Matematika Kota', '👨‍🔬',
+          `Progres pemulihan kota: ${doneCount}/4 misi utama selesai. Kunjungi Factorial Academy (Barat Laut), Arrangement Mall (Timur Laut), Permutation Station (Barat Daya), dan Combination Park (Tenggara)!`,
+          [
+            { label: 'Daftar Misi', primary: true, onClick: () => { closeDialogue(); openMissionsModal(); } },
+            { label: 'Kustomisasi Karakter', primary: false, onClick: () => { closeDialogue(); openCustomizerModal(); } },
+            { label: 'Tutup', primary: false, onClick: closeDialogue }
+          ]
+        );
+      } else {
+        openDialogue('Professor Max', 'Ilmuwan Matematika Kota', '👨‍🔬',
+          'Luar biasa! Keempat sistem wilayah sudah pulih. Sekarang pergilah ke Mathematics Tower di Utara untuk menyelesaikan Final Mathematics Challenge dan meraih gelar MASTER OF MATHEMATICS!',
+          [
+            { label: 'Lihat Peta Kota', primary: true, onClick: () => { closeDialogue(); openMapModal(); } },
+            { label: 'Tutup', primary: false, onClick: closeDialogue }
+          ]
+        );
+      }
+    }
+
+    function openMission1() {
+      openModal('Misi 1 — Factorial Academy (Faktorial)', `
+        <div class="p-3 rounded-xl bg-purple-500/15 border border-purple-400/30 text-purple-200">
+          <b>Cerita Misi:</b> Professor Max & Bu Clara meminta kamu mengatur <b>5 kendaraan virtual</b> di area pameran. Tentukan banyak susunan kendaraan yang mungkin!
+        </div>
+        <div class="math-formula">n! = n × (n - 1) × (n - 2) × … × 3 × 2 × 1 &nbsp;|&nbsp; 0! = 1, 1! = 1</div>
+        <div class="p-4 rounded-xl bg-slate-900 border border-slate-700 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-amber-400">Simulasi Urutan 5 Kendaraan Pameran:</span>
+            <button id="m1-shuffle" class="btn-gta px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold">🔀 Acak Urutan</button>
+          </div>
+          <div id="m1-cars" class="grid grid-cols-5 gap-2 text-center"></div>
+          <div class="text-xs text-slate-300 text-center">Posisi 1 (5 pilihan) × Posisi 2 (4) × Posisi 3 (3) × Posisi 4 (2) × Posisi 5 (1)</div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 items-end">
+          <div class="flex-1 w-full">
+            <label class="text-xs text-slate-400 font-semibold">Berapa total susunan 5 kendaraan (5!)?</label>
+            <input id="m1-ans" type="number" placeholder="Masukkan angka..." class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white font-bold" />
+          </div>
+          <button id="m1-submit" class="btn-gta px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold">Verifikasi Jawaban</button>
+        </div>
+        <div id="m1-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+      `);
+
+      const cars = [
+        { name: 'Sedan Merah', icon: '🚗' },
+        { name: 'Sport Biru', icon: '🏎️' },
+        { name: 'SUV Hijau', icon: '🚙' },
+        { name: 'Taksi Kuning', icon: '🚕' },
+        { name: 'Van Putih', icon: '🚐' }
+      ];
+      function renderCars() {
+        document.getElementById('m1-cars').innerHTML = cars.map((c, i) => `
+          <div class="p-2 rounded-xl bg-slate-800 border border-slate-600">
+            <div class="text-2xl">${c.icon}</div>
+            <div class="text-[10px] font-bold text-white mt-1">#${i + 1} ${c.name}</div>
+          </div>
+        `).join('');
+      }
+      renderCars();
+      document.getElementById('m1-shuffle').addEventListener('click', () => {
+        cars.sort(() => Math.random() - 0.5);
+        renderCars();
+        SoundFX.click();
+      });
+      document.getElementById('m1-submit').addEventListener('click', () => {
+        const val = Number(document.getElementById('m1-ans').value);
+        const fb = document.getElementById('m1-feedback');
+        fb.classList.remove('hidden');
+        if (val === 120) {
+          fb.className = 'p-3 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-400 text-emerald-200';
+          fb.innerHTML = '✅ Benar! 5! = 5 × 4 × 3 × 2 × 1 = <b>120 susunan</b>. Sistem pameran Factorial Academy kembali normal!';
+          if (!state.missions.m1) {
+            state.missions.m1 = true;
+            addReward(120, 200, 'first_mission', 'First Mission Completed');
+            addReward(0, 0, 'factorial_beg', 'Factorial Beginner');
+          }
+        } else {
+          SoundFX.error();
+          fb.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-500/20 border border-rose-400 text-rose-200';
+          fb.textContent = '❌ Belum tepat. Ingat: 5! = 5 × 4 × 3 × 2 × 1. Coba hitung lagi!';
+        }
+      });
+    }
+
+    function openMission2() {
+      openModal('Misi 2 — Arrangement Mall (Aturan Pengisian Tempat)', `
+        <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-200">
+          <b>Cerita Misi:</b> Bantu Pak Hendra (pemilik toko di Arrangement Mall) menentukan total kemungkinan kombinasi outfit dari pilihan <b>Baju</b>, <b>Celana</b>, dan <b>Sepatu</b>!
+        </div>
+        <div class="math-formula">N = n₁ × n₂ × n₃ × … × nₖ</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
+            <label class="text-xs text-slate-400 font-bold">Jumlah Pilihan Baju (n₁)</label>
+            <input id="m2-n1" type="range" min="1" max="6" value="3" class="w-full mt-2" />
+            <div class="text-center font-extrabold text-sky-400 text-lg"><span id="m2-n1-val">3</span> Baju</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
+            <label class="text-xs text-slate-400 font-bold">Jumlah Pilihan Celana (n₂)</label>
+            <input id="m2-n2" type="range" min="1" max="6" value="4" class="w-full mt-2" />
+            <div class="text-center font-extrabold text-amber-400 text-lg"><span id="m2-n2-val">4</span> Celana</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
+            <label class="text-xs text-slate-400 font-bold">Jumlah Pilihan Sepatu (n₃)</label>
+            <input id="m2-n3" type="range" min="1" max="5" value="2" class="w-full mt-2" />
+            <div class="text-center font-extrabold text-emerald-400 text-lg"><span id="m2-n3-val">2</span> Sepatu</div>
+          </div>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-900 border border-slate-700 text-center">
+          <div class="text-xs text-slate-400">Visualisasi Rumus Otomatis:</div>
+          <div id="m2-live" class="text-xl font-black text-white mt-1">N = 3 × 4 × 2 = 24 kemungkinan outfit</div>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-800/70 border border-slate-600 space-y-2">
+          <div class="font-bold text-white">Tantangan Mall:</div>
+          <p class="text-xs text-slate-300">Jika toko merilis paket promosi dengan <b>4 baju</b>, <b>3 celana</b>, dan <b>3 sepatu</b>, berapa total kombinasi outfit yang terbentuk?</p>
+          <div class="flex gap-2">
+            <input id="m2-ans" type="number" placeholder="Jawaban..." class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-600 text-white font-bold" />
+            <button id="m2-submit" class="btn-gta px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold">Selesaikan Misi</button>
+          </div>
+          <div id="m2-feedback" class="hidden text-xs font-semibold pt-1"></div>
+        </div>
+      `);
+
+      function updateM2() {
+        const a = Number(document.getElementById('m2-n1').value);
+        const b = Number(document.getElementById('m2-n2').value);
+        const c = Number(document.getElementById('m2-n3').value);
+        document.getElementById('m2-n1-val').textContent = a;
+        document.getElementById('m2-n2-val').textContent = b;
+        document.getElementById('m2-n3-val').textContent = c;
+        document.getElementById('m2-live').textContent = `N = ${a} × ${b} × ${c} = ${a * b * c} kemungkinan outfit`;
+      }
+      ['m2-n1', 'm2-n2', 'm2-n3'].forEach(id => document.getElementById(id).addEventListener('input', updateM2));
+      document.getElementById('m2-submit').addEventListener('click', () => {
+        const val = Number(document.getElementById('m2-ans').value);
+        const fb = document.getElementById('m2-feedback');
+        fb.classList.remove('hidden');
+        if (val === 36) {
+          fb.className = 'text-xs font-semibold text-emerald-300 pt-1';
+          fb.innerHTML = '✅ Tepat! N = 4 × 3 × 3 = <b>36 kombinasi outfit</b>. Sistem Arrangement Mall pulih!';
+          if (!state.missions.m2) {
+            state.missions.m2 = true;
+            addReward(130, 220, 'counting_exp', 'Counting Expert');
+          }
+        } else {
+          SoundFX.error();
+          fb.className = 'text-xs font-semibold text-rose-300 pt-1';
+          fb.textContent = '❌ Belum tepat. Kalikan 4 × 3 × 3!';
+        }
+      });
+    }
+
+    function openMission3() {
+      openModal('Misi 3 — Permutation Station (Permutasi)', `
+        <div class="p-3 rounded-xl bg-pink-500/15 border border-pink-400/30 text-pink-200">
+          <b>Cerita Misi:</b> Bantu Kak Rian mengatur posisi <b>5 peserta</b> untuk jabatan <b>Ketua, Wakil, dan Sekretaris</b>. Karena jabatan berbeda, <b>urutan memengaruhi hasil</b> (AB ≠ BA)!
+        </div>
+        <div class="math-formula">P(n, r) = n! / (n - r)!</div>
+        <div class="p-4 rounded-xl bg-slate-900 border border-slate-700 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-pink-300">Simulasi Susunan Jabatan (Klik untuk tukar urutan):</span>
+            <button id="m3-swap" class="btn-gta px-3 py-1.5 rounded-lg bg-pink-600 text-white text-xs font-bold">🔄 Tukar Posisi</button>
+          </div>
+          <div id="m3-podium" class="grid grid-cols-3 gap-3 text-center"></div>
+          <div class="text-[11px] text-slate-400 text-center">Perhatikan: jika Andi jadi Ketua & Budi jadi Wakil, itu <b>berbeda</b> dengan Budi jadi Ketua & Andi jadi Wakil!</div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 items-end">
+          <div class="flex-1 w-full">
+            <label class="text-xs text-slate-400 font-semibold">Berapa banyak susunan jabatan P(5, 3) dari 5 peserta?</label>
+            <input id="m3-ans" type="number" placeholder="Masukkan angka..." class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white font-bold" />
+          </div>
+          <button id="m3-submit" class="btn-gta px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold">Verifikasi</button>
+        </div>
+        <div id="m3-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+      `);
+
+      const people = ['Andi 🧑', 'Budi 👨', 'Citra 👩', 'Dewi 👧', 'Eko 👦'];
+      function renderPodium() {
+        const roles = ['Ketua', 'Wakil Ketua', 'Sekretaris'];
+        document.getElementById('m3-podium').innerHTML = roles.map((r, i) => `
+          <div class="p-3 rounded-xl bg-slate-800 border border-pink-500/40">
+            <div class="text-[10px] uppercase font-bold text-pink-400">${r}</div>
+            <div class="text-base font-extrabold text-white mt-1">${people[i]}</div>
+          </div>
+        `).join('');
+      }
+      renderPodium();
+      document.getElementById('m3-swap').addEventListener('click', () => {
+        people.sort(() => Math.random() - 0.5);
+        renderPodium();
+        SoundFX.click();
+      });
+      document.getElementById('m3-submit').addEventListener('click', () => {
+        const val = Number(document.getElementById('m3-ans').value);
+        const fb = document.getElementById('m3-feedback');
+        fb.classList.remove('hidden');
+        if (val === 60) {
+          fb.className = 'p-3 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-400 text-emerald-200';
+          fb.innerHTML = '✅ Benar! P(5, 3) = 5! / (5 - 3)! = 5 × 4 × 3 = <b>60 susunan jabatan</b>.';
+          if (!state.missions.m3) {
+            state.missions.m3 = true;
+            addReward(140, 240, 'perm_spec', 'Permutation Specialist');
+          }
+        } else {
+          SoundFX.error();
+          fb.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-500/20 border border-rose-400 text-rose-200';
+          fb.textContent = '❌ Belum tepat. Gunakan P(5, 3) = 5! / 2! = 5 × 4 × 3.';
+        }
+      });
+    }
+
+    function openMission4() {
+      openModal('Misi 4 — Combination Park (Kombinasi)', `
+        <div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200">
+          <b>Cerita Misi:</b> Bantu Coach Bima memilih <b>3 orang</b> dari <b>8 calon anggota</b> untuk tim festival Mathematics City. Urutan pemilihan tidak memengaruhi tim (AB = BA)!
+        </div>
+        <div class="math-formula">C(n, r) = n! / [r! × (n - r)!]</div>
+        <div class="p-4 rounded-xl bg-slate-900 border border-slate-700 space-y-3">
+          <div class="text-xs font-bold text-emerald-300">Pilih tepat 3 karakter anggota tim secara langsung:</div>
+          <div id="m4-candidates" class="grid grid-cols-4 gap-2"></div>
+          <div id="m4-selected-info" class="text-xs text-slate-300">Terpilih: 0 / 3 anggota</div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 items-end">
+          <div class="flex-1 w-full">
+            <label class="text-xs text-slate-400 font-semibold">Berapa banyak kelompok yang dapat dibentuk C(8, 3)?</label>
+            <input id="m4-ans" type="number" placeholder="Masukkan angka..." class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-white font-bold" />
+          </div>
+          <button id="m4-submit" class="btn-gta px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold">Verifikasi Tim</button>
+        </div>
+        <div id="m4-feedback" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+      `);
+
+      const cands = ['Rafi', 'Nadia', 'Fajar', 'Salsa', 'Bagas', 'Putri', 'Dika', 'Laras'];
+      const chosen = new Set();
+      function renderCands() {
+        document.getElementById('m4-candidates').innerHTML = cands.map((c, idx) => {
+          const active = chosen.has(idx);
+          return `<button data-idx="${idx}" class="m4-cand px-2 py-2.5 rounded-xl border text-xs font-bold transition ${active ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-slate-800 text-slate-200 border-slate-600'}">👤 ${c}</button>`;
+        }).join('');
+        document.querySelectorAll('.m4-cand').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const i = Number(btn.dataset.idx);
+            if (chosen.has(i)) chosen.delete(i);
+            else if (chosen.size < 3) chosen.add(i);
+            SoundFX.click();
+            renderCands();
+          });
+        });
+        document.getElementById('m4-selected-info').textContent = `Terpilih: ${chosen.size} / 3 anggota (${Array.from(chosen).map(i => cands[i]).join(', ') || '-'})`;
+      }
+      renderCands();
+
+      document.getElementById('m4-submit').addEventListener('click', () => {
+        const val = Number(document.getElementById('m4-ans').value);
+        const fb = document.getElementById('m4-feedback');
+        fb.classList.remove('hidden');
+        if (chosen.size < 3) {
+          fb.className = 'p-3 rounded-xl text-xs font-semibold bg-amber-500/20 border border-amber-400 text-amber-200';
+          fb.textContent = '⚠ Pilih dulu 3 anggota tim di atas!';
+          return;
+        }
+        if (val === 56) {
+          fb.className = 'p-3 rounded-xl text-xs font-semibold bg-emerald-500/20 border border-emerald-400 text-emerald-200';
+          fb.innerHTML = '✅ Benar! C(8, 3) = (8 × 7 × 6) / (3 × 2 × 1) = 336 / 6 = <b>56 kelompok</b>.';
+          if (!state.missions.m4) {
+            state.missions.m4 = true;
+            addReward(150, 260, 'comb_master', 'Combination Master');
+          }
+        } else {
+          SoundFX.error();
+          fb.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-500/20 border border-rose-400 text-rose-200';
+          fb.textContent = '❌ Belum tepat. Hitung C(8, 3) = 8! / (3! × 5!).';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. MATHEMATICS HANDBOOK MODAL
+    // =========================================================================
+    function openHandbook(activeTab = 'faktorial') {
+      openModal('📘 MATHEMATICS HANDBOOK — Peluang Kelas XII', `
+        <div class="flex flex-wrap gap-2 pb-2 border-b border-slate-800">
+          <button data-tab="faktorial" class="hb-tab px-3 py-1.5 rounded-lg text-xs font-bold">1. Faktorial</button>
+          <button data-tab="pengisian" class="hb-tab px-3 py-1.5 rounded-lg text-xs font-bold">2. Pengisian Tempat</button>
+          <button data-tab="permutasi" class="hb-tab px-3 py-1.5 rounded-lg text-xs font-bold">3. Permutasi</button>
+          <button data-tab="kombinasi" class="hb-tab px-3 py-1.5 rounded-lg text-xs font-bold">4. Kombinasi</button>
+          <button data-tab="rumus" class="hb-tab px-3 py-1.5 rounded-lg text-xs font-bold">5. Kumpulan Rumus</button>
+          <button data-tab="beda" class="hb-tab px-3 py-1.5 rounded-lg text-xs font-bold">6. Perbedaan P vs C</button>
+          <button id="hb-try-quiz" class="ml-auto px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold">Coba Latihan ▶</button>
+        </div>
+        <div id="hb-content" class="space-y-4"></div>
+      `);
+
+      function renderTab(tab) {
+        document.querySelectorAll('.hb-tab').forEach(b => {
+          const on = b.dataset.tab === tab;
+          b.className = `hb-tab px-3 py-1.5 rounded-lg text-xs font-bold ${on ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'}`;
+        });
+        const c = document.getElementById('hb-content');
+        if (tab === 'rumus') {
+          c.innerHTML = `
+            <h4 class="text-base font-extrabold text-sky-300">Kumpulan Rumus Lengkap Peluang</h4>
+            <div class="math-formula"><b>Faktorial:</b> n! = n × (n - 1) × … × 2 × 1 &nbsp;|&nbsp; 0! = 1, 1! = 1</div>
+            <div class="math-formula"><b>Aturan Pengisian Tempat:</b> N = n₁ × n₂ × n₃ × … × nₖ</div>
+            <div class="math-formula"><b>Permutasi Seluruh Unsur:</b> P(n, n) = n!</div>
+            <div class="math-formula"><b>Permutasi Sebagian:</b> P(n, r) = n! / (n - r)!</div>
+            <div class="math-formula"><b>Permutasi Unsur Sama:</b> P = n! / (a! × b! × c! …)</div>
+            <div class="math-formula"><b>Permutasi Siklis:</b> P siklis = (n - 1)!</div>
+            <div class="math-formula"><b>Kombinasi:</b> C(n, r) = n! / [r! × (n - r)!]</div>
+          `;
+          return;
+        }
+        if (tab === 'beda') {
+          c.innerHTML = `
+            <h4 class="text-base font-extrabold text-amber-300">Perbedaan Permutasi dan Kombinasi</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-xl bg-pink-500/10 border border-pink-400/30 space-y-2">
+                <div class="font-extrabold text-pink-300">PERMUTASI</div>
+                <ul class="list-disc pl-4 space-y-1 text-slate-200">
+                  <li>Memperhatikan urutan.</li>
+                  <li>Susunan <b>AB berbeda dengan BA</b>.</li>
+                  <li>Digunakan untuk menyusun posisi, peringkat, juara, atau jabatan.</li>
+                </ul>
+              </div>
+              <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-400/30 space-y-2">
+                <div class="font-extrabold text-emerald-300">KOMBINASI</div>
+                <ul class="list-disc pl-4 space-y-1 text-slate-200">
+                  <li>Tidak memperhatikan urutan.</li>
+                  <li>Pilihan <b>AB sama dengan BA</b>.</li>
+                  <li>Digunakan untuk memilih anggota kelompok atau tim.</li>
+                </ul>
+              </div>
+            </div>
+          `;
+          return;
+        }
+        const data = HANDBOOK_DATA[tab];
+        c.innerHTML = `<h4 class="text-base font-extrabold text-white">${data.title}</h4>` + data.sections.map(s => `
+          <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+            <div class="font-bold text-sky-300">${s.heading}</div>
+            ${s.formula ? `<pre class="math-formula whitespace-pre-wrap">${s.formula}</pre>` : ''}
+            ${s.body ? `<p class="text-slate-300 whitespace-pre-line leading-relaxed">${s.body}</p>` : ''}
+            ${s.examples ? s.examples.map(ex => `
+              <div class="p-3 rounded-lg bg-slate-800/80 border border-slate-700 space-y-1">
+                <div class="font-bold text-amber-300">${ex.q}</div>
+                <div class="text-slate-200 text-xs">${ex.a}</div>
+              </div>
+            `).join('') : ''}
+          </div>
+        `).join('');
+      }
+
+      renderTab(activeTab);
+      document.querySelectorAll('.hb-tab').forEach(b => b.addEventListener('click', () => {
+        SoundFX.click();
+        renderTab(b.dataset.tab);
+      }));
+      document.getElementById('hb-try-quiz').addEventListener('click', () => {
+        SoundFX.click();
+        openFinalChallenge();
+      });
+    }
+
+    // =========================================================================
+    // 11. FINAL MATHEMATICS CHALLENGE (7 MC A-E + 3 ESSAY, 1 PER SCREEN)
+    // =========================================================================
+    function openFinalChallengeGate() {
+      const doneCount = ['m1', 'm2', 'm3', 'm4'].filter(k => state.missions[k]).length;
+      if (doneCount < 4) {
+        openDialogue('Sistem Mathematics Tower', 'Gerbang Ujian Akhir', '🏛️',
+          `Gerbang Ujian Akhir masih terkunci (${doneCount}/4 misi wilayah selesai). Selesaikan dulu 4 misi utama atau masuk mode latihan dari Handbook!`,
+          [
+            { label: 'Lihat Daftar Misi', primary: true, onClick: () => { closeDialogue(); openMissionsModal(); } },
+            { label: 'Tutup', primary: false, onClick: closeDialogue }
+          ]
+        );
+      } else {
+        openDialogue('Sistem Mathematics Tower', 'Gerbang Ujian Akhir', '🏛️',
+          'Seluruh 4 kemampuan telah aktif! Siap mengerjakan Final Mathematics Challenge (7 Pilihan Ganda A–E + 3 Essay)?',
+          [
+            { label: 'Mulai Ujian Akhir!', primary: true, onClick: () => { closeDialogue(); openFinalChallenge(); } },
+            { label: 'Tutup', primary: false, onClick: closeDialogue }
+          ]
+        );
+      }
+    }
+
+    function openFinalChallenge() {
+      let step = 0;
+      const mcAnswers = new Array(7).fill(null);
+      const essayAnswers = ['', '', ''];
+      let submittedStep = false;
+
+      openModal('🏛️ FINAL MATHEMATICS CHALLENGE (10 Soal)', `<div id="quiz-root" class="space-y-4"></div>`);
+      const root = document.getElementById('quiz-root');
+
+      function renderQuestion() {
+        submittedStep = false;
+        const isMC = step < 7;
+        const progress = Math.round(((step + 1) / 10) * 100);
+
+        if (isMC) {
+          const q = MC_QUESTIONS[step];
+          root.innerHTML = `
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>Soal ${step + 1} dari 10 • <b>Pilihan Ganda (${q.topic})</b></span>
+              <span>${progress}%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-sky-500 transition-all" style="width:${progress}%"></div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-900 border border-slate-700 text-base font-bold text-white">${q.q}</div>
+            <div class="space-y-2">
+              ${q.options.map((opt, idx) => `
+                <button data-opt="${idx}" class="q-opt w-full text-left px-4 py-3 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-sm font-semibold text-slate-100 transition">
+                  ${opt}
+                </button>
+              `).join('')}
+            </div>
+            <div id="q-explain" class="hidden p-3 rounded-xl text-xs"></div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button id="q-check" class="btn-gta px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">Kirim Jawaban</button>
+              <button id="q-next" class="hidden btn-gta px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">${step === 9 ? 'Lihat Hasil' : 'Soal Berikutnya ▶'}</button>
+            </div>
+          `;
+
+          root.querySelectorAll('.q-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (submittedStep) return;
+              mcAnswers[step] = Number(btn.dataset.opt);
+              SoundFX.click();
+              root.querySelectorAll('.q-opt').forEach((b, i) => {
+                b.className = `q-opt w-full text-left px-4 py-3 rounded-xl border text-sm font-semibold transition ${i === mcAnswers[step] ? 'bg-sky-600 border-sky-300 text-white' : 'border-slate-700 bg-slate-800/80 text-slate-100'}`;
+              });
+            });
+          });
+
+          document.getElementById('q-check').addEventListener('click', () => {
+            if (mcAnswers[step] === null) {
+              showToast('Pilih salah satu jawaban A–E terlebih dahulu!', 'amber');
+              return;
+            }
+            submittedStep = true;
+            const correct = mcAnswers[step] === q.answer;
+            const exp = document.getElementById('q-explain');
+            exp.classList.remove('hidden');
+            exp.className = `p-3 rounded-xl text-xs border ${correct ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-rose-500/20 border-rose-400 text-rose-200'}`;
+            exp.innerHTML = `${correct ? '✅ <b>Jawaban Benar! (+10 poin)</b>' : '❌ <b>Kurang Tepat (0 poin)</b>'}<br>Pembahasan: ${q.explain}`;
+            if (correct) SoundFX.success(); else SoundFX.error();
+            document.getElementById('q-check').classList.add('hidden');
+            document.getElementById('q-next').classList.remove('hidden');
+          });
+        } else {
+          const eIdx = step - 7;
+          const eq = ESSAY_QUESTIONS[eIdx];
+          root.innerHTML = `
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>Soal ${step + 1} dari 10 • <b>Essay (${eq.topic})</b></span>
+              <span>${progress}%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-amber-500 transition-all" style="width:${progress}%"></div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-900 border border-slate-700 text-base font-bold text-white">${eq.q}</div>
+            <textarea id="q-essay-input" rows="5" placeholder="Tuliskan rumus, langkah pengerjaan, dan hasil akhir di sini..." class="w-full p-3 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm">${essayAnswers[eIdx]}</textarea>
+            <div id="q-explain" class="hidden p-3 rounded-xl text-xs bg-sky-500/15 border border-sky-400/40 text-sky-100"></div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button id="q-check" class="btn-gta px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">Kirim Jawaban Essay</button>
+              <button id="q-next" class="hidden btn-gta px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold">${step === 9 ? 'Lihat Hasil Akhir ▶' : 'Soal Berikutnya ▶'}</button>
+            </div>
+          `;
+          document.getElementById('q-check').addEventListener('click', () => {
+            const val = document.getElementById('q-essay-input').value.trim();
+            if (!val) {
+              showToast('Tuliskan jawaban essay terlebih dahulu!', 'amber');
+              return;
+            }
+            essayAnswers[eIdx] = val;
+            submittedStep = true;
+            const pts = eq.check(val);
+            const exp = document.getElementById('q-explain');
+            exp.classList.remove('hidden');
+            exp.innerHTML = `<b>Skor Essay: ${pts} / 10 poin</b><br>Pembahasan Resmi: ${eq.explain}`;
+            SoundFX.success();
+            document.getElementById('q-check').classList.add('hidden');
+            document.getElementById('q-next').classList.remove('hidden');
+          });
+        }
+
+        document.getElementById('q-next').addEventListener('click', () => {
+          SoundFX.click();
+          if (step < 9) { step++; renderQuestion(); }
+          else showQuizResults();
+        });
+      }
+
+      function showQuizResults() {
+        let mcCorrect = 0;
+        const weakTopics = new Set();
+        const mcDetails = MC_QUESTIONS.map((q, i) => {
+          const ok = mcAnswers[i] === q.answer;
+          if (ok) mcCorrect++; else weakTopics.add(q.topic);
+          return `<div class="p-2.5 rounded-lg border ${ok ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-rose-500/10 border-rose-500/30'} text-xs">
+            <b>Soal ${i + 1} (${q.topic}):</b> ${ok ? 'Benar (+10)' : 'Salah (0)'} — ${q.explain}
+          </div>`;
+        }).join('');
+
+        let essayPtsTotal = 0;
+        const essayDetails = ESSAY_QUESTIONS.map((eq, i) => {
+          const pts = eq.check(essayAnswers[i] || '');
+          essayPtsTotal += pts;
+          if (pts < 7) weakTopics.add(eq.topic);
+          return `<div class="p-2.5 rounded-lg border bg-sky-500/10 border-sky-500/30 text-xs">
+            <b>Essay ${i + 8} (${eq.topic}):</b> ${pts}/10 poin — ${eq.explain}
+          </div>`;
+        }).join('');
+
+        const total = mcCorrect * 10 + essayPtsTotal;
+        let cat = 'Try Again';
+        if (total >= 90) cat = 'Mathematics Master';
+        else if (total >= 80) cat = 'Mathematics Expert';
+        else if (total >= 70) cat = 'Mathematics Explorer';
+        else if (total >= 60) cat = 'Keep Learning';
+
+        state.quizScore = total;
+        if (!state.missions.final && total >= 60) {
+          state.missions.final = true;
+          addReward(250, 500, 'math_legend', 'Mathematics Legend');
+        } else {
+          saveProgress();
+        }
+
+        root.innerHTML = `
+          <div class="p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-sky-950 border border-sky-400/40 text-center space-y-2">
+            <div class="text-xs uppercase tracking-widest text-sky-300 font-bold">Hasil Evaluasi Otomatis</div>
+            <div class="text-5xl font-black text-amber-400">${total} <span class="text-lg text-slate-400">/ 100</span></div>
+            <div class="text-xl font-extrabold text-white">${cat}</div>
+            <div class="text-xs text-slate-300">Pilihan Ganda: <b>${mcCorrect}/7 Benar</b> (${mcCorrect * 10} poin) • Essay: <b>${essayPtsTotal}/30 poin</b></div>
+            ${weakTopics.size ? `<div class="text-xs text-amber-300 pt-1">Materi yang perlu dipelajari kembali: <b>${Array.from(weakTopics).join(', ')}</b></div>` : '<div class="text-xs text-emerald-300 pt-1">Semua materi dikuasai dengan sangat baik!</div>'}
+          </div>
+          <div class="space-y-2 max-h-60 overflow-y-auto">${mcDetails}${essayDetails}</div>
+          <div class="flex flex-wrap justify-between gap-2 pt-2">
+            <button id="q-retry" class="btn-gta px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white font-bold text-xs">↻ Ulangi Latihan</button>
+            <button id="q-to-reflection" class="btn-gta px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">Lanjut ke Refleksi Pembelajaran ▶</button>
+          </div>
+        `;
+        document.getElementById('q-retry').addEventListener('click', openFinalChallenge);
+        document.getElementById('q-to-reflection').addEventListener('click', openReflectionModal);
+      }
+
+      renderQuestion();
+    }
+
+    // =========================================================================
+    // 12. LEARNING REFLECTION ("MY MATHEMATICS JOURNEY")
+    // =========================================================================
+    function openReflectionModal() {
+      openModal('✨ MY MATHEMATICS JOURNEY — Refleksi Pembelajaran', `
+        <p class="text-slate-300 text-xs">Tuliskan refleksi belajarmu setelah menjelajahi Mathematics City:</p>
+        <div class="space-y-3">
+          ${REFLECTION_QUESTIONS.map((q, i) => `
+            <div>
+              <label class="text-xs font-bold text-sky-300 block mb-1">${q}</label>
+              <textarea id="ref-${i}" rows="2" class="w-full p-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Tulis jawabanmu..."></textarea>
+            </div>
+          `).join('')}
+        </div>
+        <div class="flex justify-end pt-2">
+          <button id="btn-submit-reflection" class="btn-gta px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm">SUBMIT REFLECTION</button>
+        </div>
+        <div id="ref-done-box" class="hidden p-5 rounded-2xl bg-emerald-500/20 border border-emerald-400 text-center space-y-2">
+          <div class="text-2xl">🎓🏆</div>
+          <div class="text-base font-black text-amber-300">GELAR DIRAIH: MASTER OF MATHEMATICS</div>
+          <p class="text-sm text-white font-semibold">“Congratulations! You have completed your Mathematics Journey. Remember, mathematics is not just about numbers, but also about understanding possibilities.”</p>
+        </div>
+      `);
+
+      document.getElementById('btn-submit-reflection').addEventListener('click', () => {
+        state.reflectionDone = true;
+        saveProgress();
+        SoundFX.success();
+        document.getElementById('ref-done-box').classList.remove('hidden');
+        document.getElementById('btn-submit-reflection').classList.add('hidden');
+      });
+    }
+
+    // =========================================================================
+    // 13. OTHER MODALS (Missions, Map, Customizer, Achievements, Settings)
+    // =========================================================================
+    function openMissionsModal() {
+      const list = [
+        { k: 'intro', title: 'Prolog: Temui Professor Max', area: 'City Center', fn: openProfessorMaxDialogue },
+        { k: 'm1', title: 'Misi 1: Faktorial (5 Kendaraan Pameran)', area: 'Factorial Academy', fn: openMission1 },
+        { k: 'm2', title: 'Misi 2: Aturan Pengisian Tempat (Outfit Toko)', area: 'Arrangement Mall', fn: openMission2 },
+        { k: 'm3', title: 'Misi 3: Permutasi (Susunan Jabatan)', area: 'Permutation Station', fn: openMission3 },
+        { k: 'm4', title: 'Misi 4: Kombinasi (Tim Festival)', area: 'Combination Park', fn: openMission4 },
+        { k: 'final', title: 'Ujian Akhir: Final Mathematics Challenge', area: 'Mathematics Tower', fn: openFinalChallenge }
+      ];
+      openModal('🎯 Daftar Misi & Progres Kota', `
+        <div class="space-y-2.5">
+          ${list.map((m, i) => `
+            <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs text-sky-400 font-bold">${m.area}</div>
+                <div class="text-sm font-bold text-white">${m.title}</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${state.missions[m.k] ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                  ${state.missions[m.k] ? '✓ Selesai' : 'Aktif'}
+                </span>
+                <button data-m="${i}" class="m-jump btn-gta px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">Buka</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `);
+      document.querySelectorAll('.m-jump').forEach(b => {
+        b.addEventListener('click', () => {
+          closeModal();
+          list[Number(b.dataset.m)].fn();
+        });
+      });
+    }
+
+    function openMapModal() {
+      openModal('🗺️ Peta Kota — Mathematics City (Klik Area untuk Fast Travel)', `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${AREAS.map(a => `
+            <button data-ax="${a.x}" data-az="${a.z}" class="map-tp p-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-left flex items-center justify-between transition">
+              <div>
+                <div class="font-extrabold text-white">${a.name}</div>
+                <div class="text-xs text-slate-400">Koordinat: (${a.x}, ${a.z})</div>
+              </div>
+              <span class="px-3 py-1 rounded-lg bg-sky-600 text-white text-xs font-bold">Teleport ▶</span>
+            </button>
+          `).join('')}
+        </div>
+      `);
+      document.querySelectorAll('.map-tp').forEach(b => {
+        b.addEventListener('click', () => {
+          if (playerState.driving) playerState.driving = null;
+          playerState.x = Number(b.dataset.ax);
+          playerState.z = Number(b.dataset.az) + 8;
+          SoundFX.click();
+          closeModal();
+          showToast('Berpindah lokasi!', 'sky');
+        });
+      });
+    }
+
+    function openAchievementsModal() {
+      const achs = [
+        ['first_mission', 'First Mission Completed', 'Menyelesaikan misi utama pertama'],
+        ['factorial_beg', 'Factorial Beginner', 'Menguasai misi Faktorial'],
+        ['counting_exp', 'Counting Expert', 'Menguasai Aturan Pengisian Tempat'],
+        ['perm_spec', 'Permutation Specialist', 'Menguasai misi Permutasi'],
+        ['comb_master', 'Combination Master', 'Menguasai misi Kombinasi'],
+        ['math_legend', 'Mathematics Legend', 'Menyelesaikan Final Mathematics Challenge']
+      ];
+      openModal('🏆 Pencapaian & Inventori', `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${achs.map(([id, title, desc]) => {
+            const unlocked = state.achievements.includes(id);
+            return `<div class="p-3.5 rounded-xl border ${unlocked ? 'bg-amber-500/15 border-amber-400/50' : 'bg-slate-900 border-slate-800 opacity-50'}">
+              <div class="font-bold text-sm ${unlocked ? 'text-amber-300' : 'text-slate-400'}">${unlocked ? '🏆' : '🔒'} ${title}</div>
+              <div class="text-xs text-slate-300 mt-0.5">${desc}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      `);
+    }
+
+    function openCustomizerModal() {
+      openModal('👕 Toko Pakaian & Kustomisasi Karakter', `
+        <p class="text-xs text-slate-300">Ubah penampilan karakter 3D kamu secara langsung:</p>
+        <div class="grid grid-cols-2 gap-3">
+          <button id="in-g-m" class="px-3 py-2 rounded-xl bg-slate-800 font-bold">Laki-laki</button>
+          <button id="in-g-f" class="px-3 py-2 rounded-xl bg-slate-800 font-bold">Perempuan</button>
+        </div>
+        <div class="flex gap-2">
+          ${['#2563eb', '#dc2626', '#059669', '#d97706', '#7c3aed'].map(c => `<button data-c="${c}" class="in-c w-9 h-9 rounded-full border-2 border-white" style="background:${c}"></button>`).join('')}
+        </div>
+      `);
+      document.getElementById('in-g-m').addEventListener('click', () => { state.custom.gender = 'male'; rebuildPlayerCharacter(); saveProgress(); });
+      document.getElementById('in-g-f').addEventListener('click', () => { state.custom.gender = 'female'; rebuildPlayerCharacter(); saveProgress(); });
+      document.querySelectorAll('.in-c').forEach(b => b.addEventListener('click', () => { state.custom.color = b.dataset.c; rebuildPlayerCharacter(); saveProgress(); }));
+    }
+
+    function openSettingsModal() {
+      openModal('⚙ Pengaturan Permainan', `
+        <div class="space-y-4">
+          <label class="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-700">
+            <span class="font-bold">Musik Latar Kota</span>
+            <input id="set-music" type="checkbox" checked class="w-5 h-5" />
+          </label>
+          <label class="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-700">
+            <span class="font-bold">Efek Suara (SFX)</span>
+            <input id="set-sfx" type="checkbox" checked class="w-5 h-5" />
+          </label>
+          <label class="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-700">
+            <span class="font-bold">Tampilkan Kontrol Sentuh (HP)</span>
+            <input id="set-touch" type="checkbox" class="w-5 h-5" />
+          </label>
+          <div class="flex justify-end gap-2 pt-2">
+            <button id="set-save" class="btn-gta px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold">Simpan Progress</button>
+            <button id="set-main" class="btn-gta px-4 py-2 rounded-xl bg-rose-600 text-white font-bold">Kembali ke Menu Utama</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('set-music').addEventListener('change', e => SoundFX.setMusic(e.target.checked));
+      document.getElementById('set-sfx').addEventListener('change', e => SoundFX.setSfx(e.target.checked));
+      document.getElementById('set-touch').addEventListener('change', e => {
+        document.getElementById('touch-controls').classList.toggle('hidden', !e.target.checked);
+      });
+      document.getElementById('set-save').addEventListener('click', () => { saveProgress(); showToast('Progress tersimpan!', 'emerald'); });
+      document.getElementById('set-main').addEventListener('click', () => {
+        closeModal();
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('main-menu').classList.remove('hidden');
+      });
+    }
+
+    // =========================================================================
+    // 14. HUD, MINIMAP & DAY/NIGHT SYSTEM
+    // =========================================================================
+    function updateHUD() {
+      document.getElementById('hud-money').textContent = `$${state.money}`;
+      document.getElementById('hud-xp').textContent = `${state.xp} XP`;
+      document.getElementById('hud-level').textContent = `LV ${state.level}`;
+      document.getElementById('hud-stamina-bar').style.width = `${Math.round(state.stamina)}%`;
+
+      const done = ['m1', 'm2', 'm3', 'm4', 'final'].filter(k => state.missions[k]).length;
+      document.getElementById('hud-progress-pct').textContent = `${Math.round((done / 5) * 100)}% Selesai`;
+
+      let mTitle = 'Temui Professor Max';
+      let mObj = 'Bicara dengan Professor Max di City Center [E].';
+      if (state.missions.intro && !state.missions.m1) {
+        mTitle = 'Misi 1: Factorial Academy'; mObj = 'Temui Bu Clara di Barat Laut (-62, -55).';
+      } else if (state.missions.m1 && !state.missions.m2) {
+        mTitle = 'Misi 2: Arrangement Mall'; mObj = 'Temui Pak Hendra di Timur Laut (62, -55).';
+      } else if (state.missions.m2 && !state.missions.m3) {
+        mTitle = 'Misi 3: Permutation Station'; mObj = 'Temui Kak Rian di Barat Daya (-62, 55).';
+      } else if (state.missions.m3 && !state.missions.m4) {
+        mTitle = 'Misi 4: Combination Park'; mObj = 'Temui Coach Bima di Tenggara (62, 55).';
+      } else if (state.missions.m4 && !state.missions.final) {
+        mTitle = 'Final: Mathematics Tower'; mObj = 'Menuju Utara (0, -104) untuk Ujian Akhir!';
+      } else if (state.missions.final) {
+        mTitle = 'Master of Mathematics!'; mObj = 'Lengkapi Refleksi Pembelajaran atau jelajahi kota.';
+      }
+      document.getElementById('hud-mission-title').textContent = mTitle;
+      document.getElementById('hud-mission-obj').textContent = mObj;
+    }
+
+    function drawMinimap() {
+      const c = document.getElementById('minimap-canvas');
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, 164, 164);
+
+      const scale = 0.62;
+      const cx = 82, cz = 82;
+      ctx.save();
+      ctx.translate(cx, cz);
+
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-7 * scale, -140 * scale, 14 * scale, 280 * scale);
+      ctx.fillRect(-140 * scale, -7 * scale, 280 * scale, 14 * scale);
+
+      AREAS.forEach(a => {
+        ctx.fillStyle = a.color;
+        ctx.beginPath();
+        ctx.arc((a.x - playerState.x) * scale, (a.z - playerState.z) * scale, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = '#f8fafc';
+      vehicles.forEach(v => {
+        ctx.fillRect((v.x - playerState.x) * scale - 2, (v.z - playerState.z) * scale - 2, 4, 4);
+      });
+
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(cx, cz);
+      ctx.rotate(-playerState.rotY);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(0, -6); ctx.lineTo(5, 5); ctx.lineTo(-5, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 15. INPUT CONTROLS (KEYBOARD, MOUSE ORBIT, TOUCH JOYSTICK)
+    // =========================================================================
+    const keys = {};
+    let joyX = 0, joyY = 0, touchSprint = false;
+    let isDraggingCam = false, lastMouseX = 0, lastMouseY = 0;
+    let camTouchId = null, lastTouchX = 0, lastTouchY = 0;
+
+    renderer.domElement.tabIndex = 0;
+    renderer.domElement.style.outline = 'none';
+    renderer.domElement.style.touchAction = 'none';
+
+    window.addEventListener('keydown', e => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea') return;
+      const k = e.key.toLowerCase();
+      if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault();
+      keys[k] = true;
+      if (k === 'e') handleInteract();
+      if (k === 'h' && document.getElementById('main-menu').classList.contains('hidden')) openHandbook('faktorial');
+      if (k === 'm' && document.getElementById('main-menu').classList.contains('hidden')) openMapModal();
+      if (k === 'escape') { closeDialogue(); closeModal(); }
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    renderer.domElement.addEventListener('mousedown', e => {
+      renderer.domElement.focus();
+      isDraggingCam = true;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+      if (document.getElementById('main-menu').classList.contains('hidden') &&
+          document.getElementById('overlay-modal').classList.contains('hidden') &&
+          document.getElementById('dialogue-modal').classList.contains('hidden')) {
+        try {
+          if (renderer.domElement.requestPointerLock && document.pointerLockElement !== renderer.domElement) {
+            renderer.domElement.requestPointerLock();
+          }
+        } catch (err) {}
+      }
+    });
+    window.addEventListener('mouseup', () => { isDraggingCam = false; });
+    window.addEventListener('mousemove', e => {
+      if (document.pointerLockElement === renderer.domElement) {
+        playerState.camYaw -= (e.movementX || 0) * 0.004;
+        playerState.camPitch = Math.max(0.08, Math.min(0.85, playerState.camPitch + (e.movementY || 0) * 0.004));
+        return;
+      }
+      if (!isDraggingCam) return;
+      playerState.camYaw -= (e.clientX - lastMouseX) * 0.006;
+      playerState.camPitch = Math.max(0.08, Math.min(0.85, playerState.camPitch + (e.clientY - lastMouseY) * 0.005));
+      lastMouseX = e.clientX; lastMouseY = e.clientY;
+    });
+
+    renderer.domElement.addEventListener('touchstart', e => {
+      document.getElementById('touch-controls').classList.remove('hidden');
+      if (camTouchId === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        camTouchId = t.identifier;
+        lastTouchX = t.clientX;
+        lastTouchY = t.clientY;
+      }
+    }, { passive: true });
+    renderer.domElement.addEventListener('touchmove', e => {
+      e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === camTouchId) {
+          playerState.camYaw -= (t.clientX - lastTouchX) * 0.007;
+          playerState.camPitch = Math.max(0.08, Math.min(0.85, playerState.camPitch + (t.clientY - lastTouchY) * 0.006));
+          lastTouchX = t.clientX;
+          lastTouchY = t.clientY;
+        }
+      }
+    }, { passive: false });
+    renderer.domElement.addEventListener('touchend', e => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === camTouchId) camTouchId = null;
+      }
+    }, { passive: true });
+
+    const joyBase = document.getElementById('touch-joystick-base');
+    const joyKnob = document.getElementById('touch-joystick-knob');
+    joyBase.addEventListener('touchmove', e => {
+      e.preventDefault();
+      const rect = joyBase.getBoundingClientRect();
+      const t = e.touches[0];
+      const dx = t.clientX - (rect.left + rect.width / 2);
+      const dy = t.clientY - (rect.top + rect.height / 2);
+      const dist = Math.min(40, Math.hypot(dx, dy));
+      const ang = Math.atan2(dy, dx);
+      joyX = (Math.cos(ang) * dist) / 40;
+      joyY = (Math.sin(ang) * dist) / 40;
+      joyKnob.style.transform = `translate(calc(-50% + ${joyX * 32}px), calc(-50% + ${joyY * 32}px))`;
+    }, { passive: false });
+    joyBase.addEventListener('touchend', () => {
+      joyX = joyY = 0;
+      joyKnob.style.transform = 'translate(-50%, -50%)';
+    });
+    document.getElementById('touch-interact').addEventListener('click', handleInteract);
+    document.getElementById('touch-jump').addEventListener('click', () => { keys[' '] = true; setTimeout(() => keys[' '] = false, 120); });
+    document.getElementById('touch-sprint').addEventListener('touchstart', () => { touchSprint = true; });
+    document.getElementById('touch-sprint').addEventListener('touchend', () => { touchSprint = false; });
+
+    function canMoveTo(nx, nz) {
+      if (Math.abs(nx) > 155 || Math.abs(nz) > 155) return false;
+      for (const c of colliders) {
+        if (nx > c.minX && nx < c.maxX && nz > c.minZ && nz < c.maxZ) return false;
+      }
+      return true;
+    }
+
+    let nearestInteractable = null;
+    function handleInteract() {
+      if (!document.getElementById('main-menu').classList.contains('hidden')) return;
+      if (!document.getElementById('overlay-modal').classList.contains('hidden')) return;
+
+      if (playerState.driving) {
+        const v = playerState.driving;
+        playerState.x = v.x + Math.cos(v.rotY) * 2.2;
+        playerState.z = v.z - Math.sin(v.rotY) * 2.2;
+        playerState.driving = null;
+        document.getElementById('hud-vehicle').classList.add('hidden');
+        SoundFX.click();
+        return;
+      }
+      if (nearestInteractable) {
+        SoundFX.click();
+        if (nearestInteractable.type === 'npc') nearestInteractable.obj.onInteract();
+        else if (nearestInteractable.type === 'car') {
+          playerState.driving = nearestInteractable.obj;
+          document.getElementById('hud-vehicle').classList.remove('hidden');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 16. MAIN GAME LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    let worldClock = 10.0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const playing = document.getElementById('main-menu').classList.contains('hidden') &&
+                      document.getElementById('overlay-modal').classList.contains('hidden');
+
+      worldClock = (worldClock + dt * 0.08) % 24;
+      const hrs = Math.floor(worldClock);
+      const isNight = hrs < 6 || hrs >= 19;
+      const skyCol = isNight ? '#0f172a' : (hrs >= 17 ? '#fb923c' : '#7dd3fc');
+      scene.background.lerp(new THREE.Color(skyCol), 0.02);
+      scene.fog.color.copy(scene.background);
+      sunLight.intensity = isNight ? 0.35 : 1.15;
+      document.getElementById('hud-time').textContent = `${isNight ? '🌙' : '☀️'} ${String(hrs).padStart(2, '0')}:00`;
+
+      npcs.forEach(n => {
+        n.ring.rotation.y += dt * 2.2;
+        animateHuman(n.charObj, 'idle', dt, false);
+      });
+      pedestrians.forEach(p => {
+        p.z += p.dir * p.speed * dt;
+        if (p.z > 90 || p.z < -90) p.dir *= -1;
+        p.charObj.root.position.set(p.x, 0, p.z);
+        p.charObj.root.rotation.y = p.dir > 0 ? 0 : Math.PI;
+        animateHuman(p.charObj, 'walk', dt, false);
+      });
+
+      if (playing) {
+        if (keys['q']) playerState.camYaw += 2.2 * dt;
+        if (keys['r']) playerState.camYaw -= 2.2 * dt;
+        let moveX = 0, moveZ = 0;
+        if (keys['w'] || keys['arrowup']) moveZ -= 1;
+        if (keys['s'] || keys['arrowdown']) moveZ += 1;
+        if (keys['a'] || keys['arrowleft']) moveX -= 1;
+        if (keys['d'] || keys['arrowright']) moveX += 1;
+        moveX += joyX; moveZ += joyY;
+
+        if (playerState.driving) {
+          const v = playerState.driving;
+          const accel = -moveZ * 26;
+          v.speed += accel * dt;
+          if (keys[' ']) v.speed *= 0.85;
+          v.speed *= 0.97;
+          v.speed = Math.max(-14, Math.min(28, v.speed));
+          if (Math.abs(v.speed) > 0.4) {
+            v.rotY -= moveX * 2.1 * dt * Math.sign(v.speed);
+            SoundFX.engine(Math.abs(v.speed) / 28);
+          }
+          const nx = v.x + Math.sin(v.rotY) * v.speed * dt;
+          const nz = v.z + Math.cos(v.rotY) * v.speed * dt;
+          if (canMoveTo(nx, nz)) { v.x = nx; v.z = nz; } else { v.speed *= -0.3; }
+          v.mesh.position.set(v.x, 0, v.z);
+          v.mesh.rotation.y = v.rotY;
+          v.wheels.forEach(w => { w.rotation.x += v.speed * dt * 1.4; });
+
+          playerState.x = v.x; playerState.z = v.z; playerState.rotY = v.rotY;
+          playerMeshObj.root.position.set(v.x, 0.28, v.z);
+          playerMeshObj.root.rotation.y = v.rotY;
+          animateHuman(playerMeshObj, 'sit', dt, false);
+          document.getElementById('hud-speed').innerHTML = `${Math.abs(Math.round(v.speed * 3.6))} <span class="text-xs font-normal text-slate-400">km/h</span>`;
+        } else {
+          const mag = Math.hypot(moveX, moveZ);
+          const sprinting = (keys['shift'] || touchSprint) && state.stamina > 5 && mag > 0.1;
+          if (sprinting) state.stamina = Math.max(0, state.stamina - 16 * dt);
+          else state.stamina = Math.min(100, state.stamina + 12 * dt);
+          document.getElementById('hud-stamina-bar').style.width = `${Math.round(state.stamina)}%`;
+
+          let mode = 'idle';
+          if (mag > 0.1) {
+            const speed = sprinting ? 10.5 : 5.6;
+            const ang = Math.atan2(moveX, moveZ) + playerState.camYaw;
+            const nx = playerState.x + Math.sin(ang) * speed * dt;
+            const nz = playerState.z + Math.cos(ang) * speed * dt;
+            if (canMoveTo(nx, playerState.z)) playerState.x = nx;
+            if (canMoveTo(playerState.x, nz)) playerState.z = nz;
+            playerState.rotY = ang;
+            mode = sprinting ? 'run' : 'walk';
+            if (playerState.grounded) SoundFX.footstep(dt, sprinting);
+          }
+
+          if (keys[' '] && playerState.grounded) {
+            playerState.vy = 7.8;
+            playerState.grounded = false;
+            SoundFX.jump();
+          }
+          if (!playerState.grounded) {
+            playerState.vy -= 20 * dt;
+            playerState.y += playerState.vy * dt;
+            if (playerState.y <= 0) { playerState.y = 0; playerState.vy = 0; playerState.grounded = true; }
+            mode = 'jump';
+          }
+
+          playerMeshObj.root.position.set(playerState.x, playerState.y, playerState.z);
+          playerMeshObj.root.rotation.y = playerState.rotY;
+          animateHuman(playerMeshObj, mode, dt, false);
+        }
+
+        nearestInteractable = null;
+        let bestD = 4.2;
+        if (!playerState.driving) {
+          npcs.forEach(n => {
+            const d = Math.hypot(n.x - playerState.x, n.z - playerState.z);
+            if (d < bestD) { bestD = d; nearestInteractable = { type: 'npc', obj: n, label: `Bicara dengan ${n.name}` }; }
+          });
+          vehicles.forEach(v => {
+            const d = Math.hypot(v.x - playerState.x, v.z - playerState.z);
+            if (d < bestD) { bestD = d; nearestInteractable = { type: 'car', obj: v, label: 'Masuk Kendaraan' }; }
+          });
+        }
+        const intEl = document.getElementById('hud-interact');
+        if (nearestInteractable) {
+          document.getElementById('hud-interact-text').textContent = nearestInteractable.label;
+          intEl.classList.remove('hidden');
+        } else {
+          intEl.classList.add('hidden');
+        }
+
+        let curArea = AREAS[0];
+        let minA = 9999;
+        AREAS.forEach(a => {
+          const d = Math.hypot(a.x - playerState.x, a.z - playerState.z);
+          if (d < minA) { minA = d; curArea = a; }
+        });
+        document.getElementById('hud-area-name').textContent = curArea.name;
+        drawMinimap();
+      }
+
+      const camDist = playerState.driving ? 9.5 : 5.8;
+      const targetY = playerState.y + 1.5;
+      camera.position.set(
+        playerState.x + Math.sin(playerState.camYaw) * Math.cos(playerState.camPitch) * camDist,
+        targetY + Math.sin(playerState.camPitch) * camDist,
+        playerState.z + Math.cos(playerState.camYaw) * Math.cos(playerState.camPitch) * camDist
+      );
+      camera.lookAt(playerState.x, targetY, playerState.z);
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 17. MENU & UI EVENT BINDINGS
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function enterGame() {
+      SoundFX.init();
+      state.started = true;
+      saveProgress();
+      document.getElementById('main-menu').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      renderer.domElement.focus();
+      if ('ontouchstart' in window) document.getElementById('touch-controls').classList.remove('hidden');
+      updateHUD();
+    }
+
+    document.getElementById('btn-play-new').addEventListener('click', () => {
+      const savedCust = { ...state.custom };
+      state = JSON.parse(JSON.stringify(defaultState));
+      state.custom = savedCust;
+      rebuildPlayerCharacter();
+      enterGame();
+    });
+
+    const hasSave = loadProgress();
+    const contBtn = document.getElementById('btn-continue');
+    if (!hasSave || !state.started) contBtn.disabled = true;
+    contBtn.addEventListener('click', () => { rebuildPlayerCharacter(); enterGame(); });
+
+    document.querySelectorAll('.cust-gender').forEach(b => b.addEventListener('click', () => {
+      state.custom.gender = b.dataset.gender;
+      document.querySelectorAll('.cust-gender').forEach(x => x.className = `cust-gender px-3 py-2 rounded-lg font-semibold ${x === b ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'}`);
+      rebuildPlayerCharacter();
+    }));
+    document.querySelectorAll('.cust-hair').forEach(b => b.addEventListener('click', () => {
+      state.custom.hair = b.dataset.hair;
+      document.querySelectorAll('.cust-hair').forEach(x => x.className = `cust-hair px-2 py-1.5 rounded-lg text-xs font-semibold ${x === b ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'}`);
+      rebuildPlayerCharacter();
+    }));
+    document.querySelectorAll('.cust-outfit').forEach(b => b.addEventListener('click', () => {
+      state.custom.outfit = b.dataset.outfit;
+      document.querySelectorAll('.cust-outfit').forEach(x => x.className = `cust-outfit px-2 py-1.5 rounded-lg text-xs font-semibold ${x === b ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'}`);
+      rebuildPlayerCharacter();
+    }));
+    document.querySelectorAll('.cust-color').forEach(b => b.addEventListener('click', () => {
+      state.custom.color = b.dataset.color;
+      document.querySelectorAll('.cust-color').forEach(x => x.classList.remove('ring-2', 'ring-white'));
+      b.classList.add('ring-2', 'ring-white');
+      rebuildPlayerCharacter();
+    }));
+
+    document.getElementById('btn-menu-handbook').addEventListener('click', () => openHandbook('faktorial'));
+    document.getElementById('btn-menu-missions').addEventListener('click', openMissionsModal);
+    document.getElementById('btn-menu-settings').addEventListener('click', openSettingsModal);
+    document.getElementById('btn-menu-exit').addEventListener('click', () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      showToast('Data permainan direset.', 'rose');
+      contBtn.disabled = true;
+    });
+
+    document.getElementById('btn-hud-handbook').addEventListener('click', () => openHandbook('faktorial'));
+    document.getElementById('btn-hud-missions').addEventListener('click', openMissionsModal);
+    document.getElementById('btn-hud-ach').addEventListener('click', openAchievementsModal);
+    document.getElementById('btn-hud-pause').addEventListener('click', openSettingsModal);
+    document.getElementById('btn-open-map').addEventListener('click', openMapModal);
+    document.getElementById('btn-hud-mute').addEventListener('click', e => {
+      const m = !SoundFX.isMuted();
+      SoundFX.setMuted(m);
+      e.target.textContent = m ? '🔇' : '🔊';
+    });
+
+    window.onload = () => {
+      updateHUD();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
